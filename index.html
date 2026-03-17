@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>어바웃피싱 프로토타입 v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif;
+  background:#C8D0DC;
+  display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;padding:28px 0 80px;
+}
+.phone{
+  width:390px;height:844px;background:#F5F5F5;
+  border-radius:46px;overflow:hidden;position:relative;
+  box-shadow:0 48px 120px rgba(0,0,0,.4),0 0 0 10px #1c1c1c,0 0 0 12px #3a3a3a;
+}
+.scr{
+  position:absolute;inset:0;background:#fff;
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transform:translateX(100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .25s;
+  will-change:transform;
+}
+.scr.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.scr.out{transform:translateX(-22%);opacity:0;pointer-events:none;}
+.scr.out-right{transform:translateX(100%);opacity:0;pointer-events:none;}
+.sa{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.sa::-webkit-scrollbar{display:none;}
+
+/* ── STATUS BAR ── */
+.sb{height:46px;padding:14px 24px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:inherit;}
+.sb-t{font-size:15px;font-weight:700;}
+.sb-r{display:flex;align-items:center;gap:5px;}
+.bat{background:#34C759;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;}
+.sig5{font-size:11px;font-weight:700;color:#111;}
+.sigsvg{width:16px;height:11px;flex-shrink:0;}
+
+/* ── BOTTOM NAV ── */
+.bnav{height:76px;padding:8px 0 18px;background:#fff;border-top:1px solid #F0F0F0;display:flex;flex-shrink:0;}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;}
+.ni svg{width:22px;height:22px;}
+.ni-lb{font-size:10px;font-weight:500;color:#B8B8B8;}
+.ni.on .ni-lb{color:#2563EB;font-weight:700;}
+.ni.on path,.ni.on rect,.ni.on circle{stroke:#2563EB !important;}
+
+/* ── SHARED BACK HEADER ── */
+.top-bar{display:flex;align-items:center;gap:6px;padding:4px 20px 10px;flex-shrink:0;background:#fff;}
+.back{font-size:26px;font-weight:300;color:#111;cursor:pointer;line-height:1;margin-right:2px;}
+.top-title{font-size:16px;font-weight:700;}
+.top-bar-actions{margin-left:auto;display:flex;gap:14px;}
+.icon-btn{background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;}
+
+/* ── CTA ZONE ── */
+.cta-zone{padding:10px 20px 8px;background:#fff;border-top:1px solid #F0F0F0;flex-shrink:0;}
+.cta{width:100%;padding:17px;background:#2563EB;color:#fff;border:none;border-radius:16px;font-size:16px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:background .15s;}
+.cta:active{background:#1D4ED8;}
+.cta:disabled{background:#D1D5DB;cursor:default;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN 1 — 예약 메인
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.s1-hdr{padding:4px 20px 0;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:#fff;}
+.logo{font-size:22px;font-weight:900;letter-spacing:-.5px;}
+.logo-dot{color:#2563EB;}
+.hdr-icons{display:flex;align-items:center;gap:12px;}
+.hdr-ic{font-size:20px;cursor:pointer;position:relative;line-height:1;}
+.red-dot{position:absolute;top:-1px;right:-1px;width:7px;height:7px;border-radius:50%;background:#EF4444;border:1.5px solid #fff;}
+
+.tabs-bar{display:flex;gap:20px;padding:10px 20px 0;border-bottom:1.5px solid #F0F0F0;flex-shrink:0;background:#fff;}
+.tb{font-size:15px;font-weight:500;color:#B8B8B8;padding-bottom:10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;}
+.tb.on{color:#111;font-weight:700;border-bottom-color:#111;}
+
+/* hero */
+.hero-wrap{padding:20px 20px 14px;position:relative;background:#fff;}
+.hero-title{font-size:18px;font-weight:800;}
+.hero-sub{font-size:13px;color:#888;margin-top:4px;}
+.fisherman-3d{position:absolute;right:14px;top:8px;width:78px;height:78px;display:flex;align-items:flex-end;justify-content:center;font-size:52px;line-height:1;}
+
+/* search */
+.srch-wrap{padding:0 20px 0;}
+.srch-box{background:#F7F8FA;border:1.5px solid #EBEBEB;border-radius:14px;padding:13px 16px;display:flex;align-items:center;gap:8px;cursor:text;}
+.srch-ph{flex:1;font-size:14px;color:#C0C0C0;}
+.srch-ic{font-size:17px;color:#888;}
+
+/* tags */
+.tags-row{display:flex;gap:8px;padding:12px 20px;overflow-x:auto;}
+.tags-row::-webkit-scrollbar{display:none;}
+.tag{white-space:nowrap;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:500;cursor:pointer;flex-shrink:0;}
+.tag-dk{background:#111;color:#fff;}
+.tag-bl{background:#EFF6FF;color:#2563EB;border:1px solid #DBEAFE;}
+
+/* ── 즉시할인 쿠폰 배너 ── */
+.coupon-banner{
+  margin:0 20px;border-radius:18px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(130deg,#6A1FD4 0%,#5240E8 50%,#4F46E5 100%);
+  padding:18px 20px;position:relative;min-height:90px;
+  display:flex;align-items:center;gap:0;
+}
+.coupon-banner::before{content:'';position:absolute;top:-30px;right:80px;width:120px;height:120px;background:rgba(255,255,255,.07);border-radius:50%;}
+.coupon-banner::after{content:'';position:absolute;bottom:-20px;left:-10px;width:90px;height:90px;background:rgba(255,255,255,.05);border-radius:50%;}
+.cb-left{flex:1;position:relative;z-index:1;}
+.cb-eyebrow{font-size:11px;font-weight:600;color:rgba(255,255,255,.75);margin-bottom:5px;}
+.cb-title{font-size:19px;font-weight:900;color:#fff;line-height:1.2;}
+.cb-sub{font-size:12px;color:rgba(255,255,255,.7);margin-top:6px;}
+.cb-cta{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;}
+.cb-char{position:absolute;right:0;bottom:0;height:110px;display:flex;align-items:flex-end;font-size:80px;line-height:1;filter:drop-shadow(-4px 0 12px rgba(0,0,0,.2));}
+
+/* ── S8 티켓 확장 ── */
+.ticket-event-name{font-size:11px;color:rgba(255,255,255,.55);font-weight:600;letter-spacing:.5px;margin-bottom:8px;position:relative;z-index:1;}
+.ticket-divider{border:none;border-top:1px dashed rgba(255,255,255,.25);margin:14px 0;position:relative;z-index:1;}
+.ticket-pay-row{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;}
+.ticket-pay-amt{font-size:18px;font-weight:900;color:#fff;}
+.ticket-refund-note{font-size:10px;color:rgba(255,255,255,.5);margin-top:10px;line-height:1.5;position:relative;z-index:1;}
+
+/* ── sboat 탭 ── */
+.boat-tabs{display:flex;border-bottom:1.5px solid #F0F0F0;background:#fff;flex-shrink:0;}
+.btab{flex:1;text-align:center;padding:13px 4px;font-size:14px;font-weight:500;color:#AAAAAA;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;}
+.btab.on{color:#111;font-weight:700;border-bottom-color:#111;}
+
+/* ── 달력 ── */
+.prod-cal-wrap{padding:16px 20px 8px;background:#fff;}
+.prod-cal-nav{display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:14px;}
+.cal-nav-btn{background:none;border:none;font-size:20px;font-weight:300;color:#555;cursor:pointer;padding:0 4px;line-height:1;}
+.cal-month-title{font-size:15px;font-weight:800;color:#111;}
+.prod-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;}
+.cal-dow{text-align:center;font-size:11px;font-weight:600;color:#999;padding:4px 0 8px;}
+.cal-dow.sun{color:#EF4444;}
+.cal-dow.sat{color:#2563EB;}
+.cal-cell{text-align:center;font-size:13px;font-weight:500;color:#333;padding:7px 2px;cursor:pointer;border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;}
+.cal-cell:hover:not(.empty){background:#F0F7FF;}
+.cal-cell.sun{color:#EF4444;}
+.cal-cell.sat{color:#2563EB;}
+.cal-cell.sel{background:#2563EB;color:#fff;font-weight:800;border-radius:50%;}
+.cal-cell.sel:hover{background:#1D4ED8;}
+.cal-cell.empty{pointer-events:none;}
+
+/* ── 선택된 날짜 ── */
+.prod-sel-date{display:flex;align-items:center;gap:6px;padding:10px 20px 12px;font-size:14px;font-weight:700;color:#111;border-bottom:1px solid #F5F5F5;}
+
+/* ── 상품 카드 (레퍼런스 스타일) ── */
+.prod-item-card{padding:16px 20px;background:#fff;}
+.prod-item-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.prod-item-tags{display:flex;gap:5px;margin-bottom:5px;}
+.prod-tag-red{font-size:10px;font-weight:800;padding:2px 8px;border-radius:4px;background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;}
+.prod-tag-blue{font-size:10px;font-weight:800;padding:2px 8px;border-radius:4px;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;}
+.prod-item-name{font-size:14px;font-weight:800;color:#111;line-height:1.4;}
+.prod-item-price-wrap{text-align:right;flex-shrink:0;margin-left:12px;}
+.prod-item-price{font-size:16px;font-weight:900;color:#111;}
+.prod-item-seats{font-size:11px;font-weight:700;color:#16A34A;background:#F0FDF4;border:1px solid #BBF7D0;padding:2px 7px;border-radius:8px;margin-top:4px;display:inline-block;}
+.prod-item-rows{border-top:1px solid #F5F5F5;padding-top:12px;margin-bottom:12px;}
+.prod-item-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #F9F9F9;}
+.pik{color:#888;font-weight:500;}
+.piv{color:#111;font-weight:600;text-align:right;}
+.prod-item-goods{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:10px 12px;font-size:12px;color:#166534;line-height:1.6;margin-bottom:10px;display:flex;align-items:flex-start;gap:7px;}
+.prod-goods-badge{background:#16A34A;color:#fff;font-size:9px;font-weight:900;padding:2px 6px;border-radius:4px;flex-shrink:0;margin-top:1px;letter-spacing:.3px;}
+.prod-item-refund{font-size:11px;color:#888;line-height:1.5;margin-bottom:2px;padding:8px 10px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;}
+
+/* ── 선박 이미지 텍스트 라벨 ── */
+.tc-hcard-boat-label{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  font-size:12px;font-weight:900;color:rgba(255,255,255,.9);
+  white-space:nowrap;letter-spacing:.3px;text-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.bcard-boat-lbl{
+  font-size:11px;font-weight:900;color:rgba(255,255,255,.85);
+  text-shadow:0 1px 4px rgba(0,0,0,.5);letter-spacing:.3px;
+}
+.slist-boat-lbl{
+  font-size:13px;font-weight:900;color:rgba(255,255,255,.9);
+  text-shadow:0 1px 4px rgba(0,0,0,.5);letter-spacing:.3px;
+}
+.plan-boat-lbl{
+  font-size:14px;font-weight:900;color:rgba(255,255,255,.9);
+  text-shadow:0 2px 6px rgba(0,0,0,.4);letter-spacing:.5px;
+}
+.jcard-fish-lbl{
+  font-size:13px;font-weight:900;color:rgba(255,255,255,.9);
+  text-shadow:0 1px 4px rgba(0,0,0,.4);letter-spacing:.3px;
+}
+.boat-hero-name-lbl{
+  font-size:20px;font-weight:900;color:rgba(255,255,255,.9);
+  letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+.rthumb-lbl{
+  font-size:10px;font-weight:800;color:rgba(255,255,255,.8);letter-spacing:.3px;
+}
+
+/* ── S2 트로피 뱃지 텍스트 ── */
+.char-trophy{
+  font-size:20px;font-weight:900;color:#60A5FA;
+  letter-spacing:1px;font-family:'Arial Black',sans-serif;
+  text-shadow:0 0 20px rgba(96,165,250,.4);
+}
+.char-trophy-only{
+  font-size:96px;line-height:1;
+  filter:drop-shadow(2px -2px 10px rgba(180,130,0,.4)) drop-shadow(0 6px 18px rgba(0,0,0,.18));
+  position:absolute;bottom:-8px;right:-4px;
+  transform:rotate(6deg);
+}
+
+/* ── 쿠폰 배너 할인 뱃지 ── */
+.cb-discount-badge{
+  flex-shrink:0;width:80px;height:80px;border-radius:50%;
+  background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;font-weight:900;color:#fff;
+  margin-right:8px;flex-direction:column;
+  text-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+
+/* ── 배너 캐러셀 ── */
+.banner-carousel{margin:12px 20px 0;border-radius:18px;overflow:hidden;position:relative;cursor:grab;}
+.banner-carousel:active{cursor:grabbing;}
+.bc-track{display:flex;transition:transform .35s cubic-bezier(.4,0,.2,1);will-change:transform;}
+.bc-slide{flex:0 0 100%;width:100%;min-width:100%;overflow:hidden;border-radius:18px;}
+.bc-slide .tournament-banner,.bc-slide .coupon-banner{transition:none;}
+.bc-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:10;}
+.bc-dot{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.4);cursor:pointer;transition:width .25s,background .25s;}
+.bc-dot.on{width:18px;background:#fff;}
+
+/* ── 낚시대회 배너 ── */
+.tournament-banner{
+  margin:12px 20px 0;border-radius:18px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(140deg,#0A1628 0%,#0F2545 40%,#1A4080 100%);
+  padding:20px 20px;position:relative;
+  display:flex;align-items:center;
+  transition:transform .15s;
+}
+.tournament-banner:active{transform:scale(.97);}
+.tournament-banner::before{content:'';position:absolute;top:-20px;right:50px;width:110px;height:110px;background:rgba(255,255,255,.05);border-radius:50%;}
+.tb-season{font-size:10px;font-weight:700;color:#60A5FA;background:rgba(96,165,250,.15);border:1px solid rgba(96,165,250,.3);padding:3px 9px;border-radius:20px;display:inline-block;margin-bottom:7px;}
+.tb-title{font-size:18px;font-weight:900;color:#fff;line-height:1.2;max-width:60%;}
+.tb-date{font-size:11px;color:rgba(255,255,255,.6);margin-top:6px;}
+.tb-badge{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.9);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
+.tb-char{position:absolute;right:10px;bottom:0;font-size:64px;line-height:1;filter:drop-shadow(-2px 0 8px rgba(0,0,0,.3));}
+
+/* ── 섹션 공통 ── */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px;}
+.sec-main{font-size:16px;font-weight:800;}
+.sec-more{font-size:13px;color:#666;cursor:pointer;}
+.sec-sub{font-size:13px;color:#888;padding:0 20px 10px;}
+
+/* ── 선박 카드 (가로 스크롤) ── */
+.boat-scroll{display:flex;gap:12px;padding:0 20px 20px;overflow-x:auto;}
+.boat-scroll::-webkit-scrollbar{display:none;}
+.bcard{min-width:140px;border-radius:14px;overflow:hidden;background:#fff;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.07);cursor:pointer;}
+.bcard-img{width:100%;height:86px;position:relative;overflow:hidden;}
+.bcard-img-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.rt-badge{position:absolute;top:6px;left:6px;background:#EF4444;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;}
+.bcard-body{padding:9px 10px 10px;}
+.bc-name{font-size:13px;font-weight:700;color:#111;}
+.bc-loc{font-size:11px;color:#AAA;margin-top:2px;}
+.bc-dist{font-size:11px;color:#AAA;}
+.bc-tags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.bc-tag{font-size:10px;color:#888;background:#F5F5F5;padding:2px 6px;border-radius:4px;}
+.bc-price{font-size:13px;font-weight:800;color:#111;margin-top:5px;}
+.bc-price span{font-size:11px;font-weight:500;color:#888;}
+
+/* ── 기획전 배너 ── */
+.plan-banner{
+  margin:4px 20px 0;border-radius:18px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(140deg,#0D2137 0%,#1A3A5C 60%,#2460A0 100%);
+  padding:18px 20px;position:relative;min-height:96px;display:flex;align-items:center;
+}
+.plan-banner::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.15);}
+.pb-eyebrow{font-size:10px;font-weight:800;color:#FCD34D;margin-bottom:6px;position:relative;z-index:1;}
+.pb-badge{background:#FCD34D;color:#0D2137;font-size:10px;font-weight:800;padding:3px 8px;border-radius:4px;display:inline-block;margin-bottom:6px;position:relative;z-index:1;}
+.pb-title{font-size:17px;font-weight:900;color:#fff;line-height:1.25;max-width:58%;position:relative;z-index:1;}
+.pb-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:5px;position:relative;z-index:1;}
+.pb-char{position:absolute;right:4px;bottom:0;font-size:72px;line-height:1;filter:drop-shadow(-4px 0 10px rgba(0,0,0,.3));}
+
+/* ── 조황 섹션 ── */
+.johwang-row{display:flex;gap:10px;padding:0 20px 24px;overflow-x:auto;}
+.johwang-row::-webkit-scrollbar{display:none;}
+.jcard{min-width:120px;height:90px;border-radius:14px;overflow:hidden;flex-shrink:0;position:relative;cursor:pointer;}
+.jcard-bg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.jcard-label{position:absolute;bottom:0;left:0;right:0;padding:6px 8px;background:linear-gradient(0deg,rgba(0,0,0,.6),transparent);color:#fff;font-size:11px;font-weight:700;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN 2 — 낚시대회 이벤트 상세
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.t-hero{padding:16px 20px 0;background:#fff;position:relative;min-height:160px;}
+.t-title{font-size:26px;font-weight:900;line-height:1.22;letter-spacing:-.5px;max-width:54%;}
+.t-date{font-size:13px;color:#888;margin-top:8px;}
+.t-tagrow{display:flex;gap:6px;margin-top:10px;margin-bottom:14px;}
+.ttag{border:1px solid #BFDBFE;background:#EFF6FF;color:#2563EB;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;}
+.char-area{position:absolute;right:0px;top:-8px;width:148px;height:180px;display:flex;align-items:flex-end;justify-content:center;overflow:visible;}
+.char-inner{font-size:86px;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.14));}
+.stats-wrap{margin:0 20px;background:#EFF6FF;border-radius:14px;padding:12px 0 14px;}
+.rec-lbl{text-align:center;font-size:13px;font-weight:600;color:#2563EB;margin-bottom:10px;}
+.stats-row{display:flex;justify-content:space-around;}
+.sc-lbl{font-size:11px;color:#888;text-align:center;margin-bottom:3px;}
+.sc-val{font-size:18px;font-weight:800;color:#2563EB;text-align:center;}
+.dtabs{display:flex;border-bottom:1.5px solid #F0F0F0;background:#fff;margin-top:14px;flex-shrink:0;}
+.dtab{flex:1;text-align:center;padding:11px 4px;font-size:14px;font-weight:500;color:#AAAAAA;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;transition:all .15s;}
+.dtab.on{color:#111;font-weight:700;border-bottom-color:#111;}
+
+/* 대회소개 intro box */
+.intro-box{margin-bottom:16px;}
+.intro-title{font-size:13px;font-weight:700;color:#111;line-height:1.65;padding:14px 0;border-bottom:1px solid #F5F5F5;}
+.intro-desc{font-size:13px;color:#666;line-height:1.7;padding:14px 0;}
+
+/* 협찬 탭 */
+.sponsor-wrap{padding:24px 0 24px;}
+.sponsor-section-title{font-size:11px;font-weight:700;color:#AAA;letter-spacing:1px;text-transform:uppercase;padding:0 20px;margin-bottom:12px;}
+.sponsor-divider{height:1px;background:#F0F0F0;margin:20px 20px;}
+.sponsor-main-card{margin:0 20px 0;border:1.5px solid #E5E7EB;border-radius:16px;overflow:hidden;background:#fff;}
+.sponsor-main-inner{display:flex;align-items:center;gap:16px;padding:20px;}
+.sponsor-logo-mark{width:64px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sponsor-main-info{}
+.sponsor-main-name{font-size:16px;font-weight:900;color:#111;margin-bottom:4px;}
+.sponsor-main-tag{font-size:11px;color:#2563EB;font-weight:700;background:#EFF6FF;padding:3px 9px;border-radius:20px;display:inline-block;margin-bottom:6px;}
+.sponsor-main-desc{font-size:12px;color:#888;line-height:1.5;}
+.sponsor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px;}
+.sponsor-item{border:1.5px solid #E5E7EB;border-radius:14px;padding:16px 14px;background:#fff;display:flex;align-items:center;gap:12px;}
+.sponsor-item-logo{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sponsor-item-name{font-size:13px;font-weight:800;color:#111;}
+.sponsor-item-desc{font-size:11px;color:#999;margin-top:2px;}
+.sponsor-notice{margin:20px 20px 0;font-size:11px;color:#BBB;text-align:center;padding-top:16px;border-top:1px solid #F0F0F0;}
+
+/* 대회정보 */
+.info-wrap{padding:20px;}
+.info-sec-t{font-size:15px;font-weight:800;margin-bottom:4px;}
+.info-r{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #F5F5F5;font-size:14px;}
+.info-r:last-child{border-bottom:none;}
+.ik{color:#999;}.iv{font-weight:600;}
+
+/* 참가선박 */
+.boat-list-wrap{padding:16px 20px;}
+.list-title{font-size:15px;font-weight:800;margin-bottom:10px;}
+.boat-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F5F5F5;cursor:pointer;}
+.boat-row:last-child{border-bottom:none;}
+.bt{width:54px;height:54px;border-radius:10px;background:linear-gradient(135deg,#1859C5,#0B3A80);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;overflow:hidden;}
+.bn{flex:1;font-size:15px;font-weight:600;}
+.bn-ch{color:#CCC;font-size:12px;}
+.sg{color:#22C55E;font-size:13px;font-weight:700;}
+.sr{color:#EF4444;font-size:13px;font-weight:700;}
+.sm{color:#AAAAAA;font-size:13px;font-weight:700;}
+
+/* 시상 */
+.prize-list{padding:16px 20px;}
+.prize-row{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #F0F0F0;border-radius:14px;padding:14px 16px;margin-bottom:10px;}
+.medal{font-size:32px;flex-shrink:0;width:40px;text-align:center;}
+.pi{flex:1;}.pr-name{font-size:15px;font-weight:700;}.pr-amt{font-size:13px;color:#888;margin-top:2px;}
+.pts{font-size:13px;font-weight:700;padding:5px 11px;border-radius:8px;flex-shrink:0;}
+.pts-b{background:#EFF6FF;color:#2563EB;}.pts-g{background:#F5F5F5;color:#999;}
+
+/* 일정 */
+.sched-list{padding:16px 20px 24px;}
+.si{display:flex;gap:14px;align-items:flex-start;}
+.si-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.si-ico{width:44px;height:44px;border-radius:12px;background:#F5F7FA;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative;z-index:1;}
+.si-line{width:2px;flex:1;min-height:18px;background:#E5E7EB;margin:3px 0;}
+.si-body{padding-top:10px;padding-bottom:18px;flex:1;}
+.si-time{font-size:15px;font-weight:800;color:#2563EB;}.si-title{font-size:14px;font-weight:700;margin-top:2px;}.si-sub{font-size:12px;color:#999;margin-top:2px;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN SBOAT — 선박 상세
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.boat-hero{width:100%;height:220px;background:linear-gradient(180deg,#0A2040,#1A5080);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;flex-shrink:0;}
+.boat-hero-fish{display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 10px 30px rgba(0,0,0,.4));}
+.boat-hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1) 0%,rgba(0,0,0,.5) 100%);}
+.boat-hero-nav{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 16px;}
+.boat-hero-back{background:rgba(255,255,255,.85);border:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;font-weight:300;}
+.boat-hero-actions{display:flex;gap:8px;}
+.boat-hero-action{background:rgba(255,255,255,.85);border:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;}
+.boat-hero-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;}
+.boat-hero-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.5);}
+.boat-hero-dot.on{background:#fff;width:16px;border-radius:3px;}
+
+.boat-info{padding:14px 20px;background:#fff;}
+.boat-name{font-size:20px;font-weight:900;letter-spacing:-.3px;}
+.boat-meta{font-size:13px;color:#888;margin-top:4px;}
+.boat-fish-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.bft{font-size:12px;color:#555;background:#F5F5F5;padding:4px 10px;border-radius:6px;font-weight:500;}
+.boat-call-wrap{margin-top:10px;display:flex;align-items:center;gap:8px;}
+.call-btn{display:flex;align-items:center;gap:6px;background:#F0F7FF;border:1.5px solid #DBEAFE;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:700;color:#2563EB;cursor:pointer;}
+
+.notice-bar{margin:0 20px 0;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px 14px;display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#92400E;}
+.notice-bar-ic{flex-shrink:0;font-size:14px;}
+
+.boat-tabs{display:flex;border-bottom:1.5px solid #F0F0F0;background:#fff;margin-top:12px;flex-shrink:0;}
+.btab{flex:1;text-align:center;padding:12px 4px;font-size:14px;font-weight:500;color:#AAAAAA;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;}
+.btab.on{color:#111;font-weight:700;border-bottom-color:#111;}
+
+/* Calendar */
+.cal-wrap{padding:14px 20px;}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-month{font-size:16px;font-weight:800;}
+.cal-arrow{background:none;border:none;font-size:20px;color:#888;cursor:pointer;padding:0 6px;font-weight:300;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0;}
+.cal-dow{text-align:center;font-size:11px;font-weight:600;color:#AAAAAA;padding-bottom:8px;}
+.cal-dow:first-child{color:#EF4444;}
+.cal-dow:last-child{color:#2563EB;}
+.cal-day{text-align:center;padding:7px 2px;font-size:13px;cursor:pointer;border-radius:8px;position:relative;}
+.cal-day.sun{color:#EF4444;}
+.cal-day.sat{color:#2563EB;}
+.cal-day.today{background:#2563EB;color:#fff !important;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;margin:0 auto;}
+.cal-day.sel{background:#1D4ED8;color:#fff !important;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;margin:0 auto;}
+.cal-day.past{color:#D1D5DB;}
+.cal-day.has-slot::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#2563EB;}
+.cal-day.sel.has-slot::after{background:#fff;}
+.cal-day.disabled{color:#E5E7EB;pointer-events:none;}
+
+/* ── 낚시대회 플래그 (기획전 카드 이미지용) ── */
+.plan-card-img{position:relative;overflow:hidden;}
+.tc-flag{position:absolute;top:0;left:0;z-index:2;}
+.tc-flag-ribbon{background:linear-gradient(135deg,#DC2626,#B91C1C);color:#fff;font-size:10px;font-weight:800;padding:4px 14px 4px 8px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);letter-spacing:.3px;white-space:nowrap;}
+.tc-flag-corner{position:absolute;top:0;left:0;width:64px;height:64px;overflow:hidden;z-index:2;}
+.tc-flag-corner::before{content:'낚시대회';position:absolute;top:14px;left:-16px;background:linear-gradient(135deg,#DC2626,#991B1B);color:#fff;font-size:9px;font-weight:900;padding:4px 20px;transform:rotate(-45deg);white-space:nowrap;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+
+/* ── 낚시대회 배너 (선박상세 hero용) ── */
+.boat-tc-banner{position:absolute;top:0;left:0;right:0;background:linear-gradient(90deg,rgba(220,38,38,.92),rgba(185,28,28,.85));padding:8px 16px;display:flex;align-items:center;gap:8px;z-index:5;}
+.boat-tc-banner-ic{font-size:14px;}
+.boat-tc-banner-txt{font-size:12px;font-weight:800;color:#fff;letter-spacing:.3px;}
+.boat-tc-banner-sub{font-size:11px;color:rgba(255,255,255,.8);margin-left:auto;}
+
+/* ── 선박상세 낚시대회 배지 ── */
+.tc-info-badge{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(90deg,#DC2626,#B91C1C);color:#fff;font-size:11px;font-weight:800;padding:5px 12px;border-radius:6px;margin-bottom:10px;}
+
+/* ── 선박상세 대회 참가 상품카드 ── */
+.tour-prod-card{margin:16px 20px;border-radius:16px;overflow:hidden;border:1.5px solid #E5E7EB;}
+.tour-prod-head{background:linear-gradient(135deg,#0A1628,#172B45);padding:16px;position:relative;overflow:hidden;}
+.tour-prod-head::before{content:'';position:absolute;top:-20px;right:-20px;width:100px;height:100px;background:rgba(255,255,255,.04);border-radius:50%;}
+.tour-prod-badge-row{display:flex;gap:6px;margin-bottom:10px;}
+.tour-prod-badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:5px;}
+.tour-badge-red{background:rgba(220,38,38,.9);color:#fff;}
+.tour-badge-blue{background:rgba(37,99,235,.8);color:#fff;}
+.tour-prod-name{font-size:17px;font-weight:900;color:#fff;line-height:1.3;}
+.tour-prod-price-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+.tour-prod-price{font-size:22px;font-weight:900;color:#60A5FA;}
+.tour-prod-seats{font-size:11px;font-weight:700;color:rgba(255,255,255,.8);background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:20px;}
+.tour-prod-body{background:#fff;padding:14px 16px;}
+.tour-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 0;}
+.tour-info-row{display:flex;gap:8px;font-size:12px;align-items:baseline;}
+.tik{color:#AAA;min-width:56px;flex-shrink:0;}
+.tiv{font-weight:600;color:#333;}
+.tour-divider{border-top:1px solid #F0F0F0;margin:12px 0;}
+.tour-refund-box{background:#FFF7F7;border:1px solid #FECACA;border-radius:10px;padding:10px 12px;font-size:12px;color:#DC2626;display:flex;gap:6px;align-items:flex-start;}
+.tour-goods-box{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:10px 12px;margin-top:8px;}
+.tour-goods-title{font-size:11px;font-weight:800;color:#15803D;margin-bottom:6px;}
+.tour-goods-list{font-size:11px;color:#166534;line-height:1.7;}
+.tour-cta-wrap{padding:12px 16px 14px;}
+.tour-cta-btn{width:100%;padding:15px;background:#2563EB;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;letter-spacing:-.2px;}
+.tour-cta-note{text-align:center;font-size:11px;color:#AAA;margin-top:5px;}
+.tc-card{margin:0 20px 12px;border:1.5px solid #E5E7EB;border-radius:16px;overflow:hidden;background:#fff;}
+.tc-card-head{padding:14px 16px 10px;border-bottom:1px solid #F0F0F0;}
+.tc-badge-row{display:flex;gap:6px;align-items:center;margin-bottom:8px;}
+.tc-badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:5px;}
+.tc-badge-blue{background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;}
+.tc-badge-gray{background:#F5F5F5;color:#888;border:1px solid #E5E7EB;}
+.tc-name{font-size:16px;font-weight:800;letter-spacing:-.2px;}
+.tc-price-row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px;}
+.tc-price{font-size:19px;font-weight:900;color:#2563EB;}
+.tc-seats{font-size:12px;font-weight:700;color:#EF4444;background:#FEF2F2;border:1px solid #FECACA;padding:3px 9px;border-radius:20px;}
+.tc-seats-g{font-size:12px;font-weight:700;color:#16A34A;background:#F0FDF4;border:1px solid #BBF7D0;padding:3px 9px;border-radius:20px;}
+.tc-detail{padding:12px 16px;background:#F8F9FA;}
+.tc-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 0;}
+.tc-d-row{display:flex;gap:6px;font-size:12px;align-items:baseline;}
+.tc-dk{color:#AAA;min-width:52px;flex-shrink:0;}
+.tc-dv{font-weight:600;color:#333;}
+.tc-cta{padding:12px 16px 14px;}
+.tc-cta-btn{width:100%;padding:14px;background:#2563EB;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;letter-spacing:-.2px;}
+.tc-cta-note{text-align:center;font-size:11px;color:#AAA;margin-top:6px;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN SPLAN — 기획전 서브페이지
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.plan-top{display:flex;align-items:center;padding:4px 20px 12px;flex-shrink:0;}
+.plan-top .top-bar-actions{margin-left:auto;}
+.plan-badge{display:inline-block;background:#111;color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:4px;margin:0 20px 6px;}
+.plan-title{font-size:22px;font-weight:900;padding:0 20px 4px;letter-spacing:-.3px;}
+.plan-sub{font-size:14px;color:#888;padding:0 20px 16px;}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 20px 24px;}
+.plan-card{border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:transform .15s;}
+.plan-card:active{transform:scale(.97);}
+.plan-card-img{width:100%;height:130px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.plan-card-body{padding:10px 12px 12px;}
+.plan-card-name{font-size:14px;font-weight:800;color:#111;}
+.plan-card-price{font-size:13px;font-weight:700;color:#111;margin-top:2px;}
+.plan-avail{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#22C55E;background:#F0FDF4;border:1px solid #BBF7D0;padding:3px 9px;border-radius:6px;}
+.plan-full{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#AAA;background:#F5F5F5;border:1px solid #E5E7EB;padding:3px 9px;border-radius:6px;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PAYMENT SCREENS (s5a / s5b / s5c)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* 상품 카드 (s5a) */
+.prod-card{margin:14px 20px 0;border:1.5px solid #E5E7EB;border-radius:14px;overflow:hidden;}
+.prod-card-top{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;background:#fff;}
+.prod-name{font-size:16px;font-weight:800;letter-spacing:-.3px;}
+.prod-price{font-size:16px;font-weight:900;color:#2563EB;}
+.prod-detail{padding:10px 16px 14px;background:#F8F9FA;display:grid;grid-template-columns:1fr 1fr;gap:7px 0;}
+.pd-row{display:flex;gap:6px;font-size:12px;}
+.pd-k{color:#AAA;min-width:50px;flex-shrink:0;}
+.pd-v{font-weight:600;color:#333;}
+
+/* 인원 선택 (s5a) */
+.headcount-wrap{margin:14px 20px 0;}
+.headcount-title{font-size:16px;font-weight:800;margin-bottom:12px;}
+.hc-row{display:flex;align-items:center;justify-content:space-between;background:#F8F9FA;border-radius:12px;padding:14px 16px;}
+.hc-left{display:flex;flex-direction:column;}
+.hc-type{font-size:14px;font-weight:700;}
+.hc-price{font-size:13px;color:#888;margin-top:2px;}
+.hc-ctrl{display:flex;align-items:center;gap:12px;}
+.hc-btn{width:32px;height:32px;border-radius:8px;border:1.5px solid #E5E7EB;background:#fff;font-size:18px;font-weight:300;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#555;line-height:1;}
+.hc-btn:active{background:#EFF6FF;border-color:#2563EB;color:#2563EB;}
+.hc-count{font-size:18px;font-weight:800;min-width:24px;text-align:center;}
+
+/* cal wrapper for s5a */
+.cal-section{margin-top:14px;}
+.cal-section .slot-date-label{padding:0 20px 10px;font-size:16px;font-weight:800;}
+
+/* 예약 안내 (s5b) */
+.pay-notice{margin:14px 20px 0;background:#F8F9FA;border-radius:10px;padding:12px 16px;font-size:12px;color:#888;line-height:1.8;}
+.sec-label{font-size:16px;font-weight:800;padding:16px 20px 10px;}
+.inp-wrap{padding:0 20px;}
+.inp{width:100%;padding:13px 14px;background:#F7F8FA;border:1.5px solid #EBEBEB;border-radius:10px;font-size:14px;font-family:'Noto Sans KR',sans-serif;color:#111;margin-bottom:8px;outline:none;transition:border-color .2s;}
+.inp:focus{border-color:#2563EB;background:#fff;}
+.inp::placeholder{color:#C0C0C0;}
+
+.info-box{margin:0 20px;border:1.5px solid #E5E7EB;border-radius:14px;overflow:hidden;}
+.info-box-row{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;border-bottom:1px solid #F5F5F5;font-size:13px;}
+.info-box-row:last-child{border-bottom:none;}
+.ibk{color:#888;flex-shrink:0;min-width:56px;}
+.ibv{font-weight:500;color:#111;text-align:right;word-break:keep-all;}
+
+.coupon-select{margin:0 20px;border:1.5px solid #E5E7EB;border-radius:12px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:14px;color:#888;}
+
+.price-sum-box{margin:0 20px;}
+.ps-row{display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-bottom:1px solid #F5F5F5;}
+.ps-row:last-child{border-bottom:none;}
+.psk{color:#888;}
+.psv{font-weight:500;color:#111;}
+.pstk{color:#111;font-weight:700;}.pstv{color:#2563EB;font-weight:800;font-size:15px;}
+
+/* 결제수단 (s5c) */
+.pay-amount-box{margin:0 20px;border:1.5px solid #E5E7EB;border-radius:14px;padding:14px 16px;}
+.pay-amount-top{display:flex;justify-content:space-between;align-items:center;}
+.pay-amount-label{font-size:14px;color:#888;}
+.pay-amount-value{font-size:20px;font-weight:900;color:#111;}
+.pay-amount-detail{margin-top:10px;padding-top:10px;border-top:1px solid #F5F5F5;}
+.pad-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+.padk{color:#AAA;}
+.padv{font-weight:500;}
+
+/* 카드 메서드 선택 */
+.pay-method-section{padding:0 20px;}
+.pm-card-full{width:100%;padding:15px;border:1.5px solid #E5E7EB;border-radius:12px;background:#fff;font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;margin-bottom:10px;color:#111;}
+.pm-card-full.sel{border-color:#2563EB;background:#EFF6FF;color:#2563EB;}
+.quick-pay-row{display:flex;gap:8px;margin-bottom:10px;}
+.qp{flex:1;padding:12px 8px;border:1.5px solid #E5E7EB;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;color:#333;background:#fff;}
+.qp.sel{border-color:#2563EB;background:#EFF6FF;color:#2563EB;}
+.shinhan-notice{border:1px solid #E5E7EB;border-radius:10px;padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:12px;color:#555;}
+.shinhan-ic{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#0066FF,#0044CC);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff;flex-shrink:0;}
+.card-icons-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.card-ic-item{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;}
+.card-ic-box{width:48px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;border:1px solid #E5E7EB;}
+.card-ic-label{font-size:10px;color:#888;}
+
+.terms-zone{padding:14px 20px;}
+.terms-r{display:flex;align-items:center;gap:10px;font-size:13px;color:#555;cursor:pointer;}
+.cb{width:20px;height:20px;border:2px solid #DBEAFE;border-radius:5px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:#2563EB;transition:all .2s;}
+.cb.ck{background:#2563EB;border-color:#2563EB;color:#fff;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PG OVERLAY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.pg-overlay{position:absolute;inset:0;z-index:999;background:rgba(0,0,0,.52);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.pg-overlay.show{opacity:1;pointer-events:all;}
+.pg-modal{background:#fff;border-radius:22px;width:300px;padding:28px 24px;display:flex;flex-direction:column;align-items:center;transform:translateY(20px) scale(.95);transition:transform .28s cubic-bezier(.4,0,.2,1);}
+.pg-overlay.show .pg-modal{transform:translateY(0) scale(1);}
+.pg-logo-row{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.pg-logo-ic{width:40px;height:40px;border-radius:11px;background:#0064FF;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;}
+.pg-logo-nm{font-size:17px;font-weight:800;}
+.pg-amount{font-size:26px;font-weight:900;letter-spacing:-.5px;margin-bottom:5px;}
+.pg-desc{font-size:13px;color:#888;margin-bottom:22px;}
+.pg-spinner{width:50px;height:50px;border:4px solid #E5E7EB;border-top-color:#2563EB;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.pg-prog-wrap{width:100%;height:5px;background:#F0F0F0;border-radius:99px;overflow:hidden;margin-bottom:10px;}
+.pg-prog{height:100%;background:linear-gradient(90deg,#2563EB,#60A5FA);width:0%;border-radius:99px;transition:width .1s linear;}
+.pg-status{font-size:13px;color:#888;font-weight:500;min-height:20px;}
+.pg-check{width:60px;height:60px;border-radius:50%;background:#22C55E;display:none;align-items:center;justify-content:center;margin-bottom:12px;animation:popIn .35s cubic-bezier(.34,1.56,.64,1);}
+@keyframes popIn{0%{transform:scale(0);}100%{transform:scale(1);}}
+.pg-ok-title{font-size:17px;font-weight:800;display:none;margin-bottom:4px;}
+.pg-ok-sub{font-size:13px;color:#888;display:none;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN 8 — 완료
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.comp-topbar{padding:4px 20px 8px;display:flex;justify-content:flex-end;flex-shrink:0;}
+.close{font-size:22px;color:#666;cursor:pointer;padding:4px;line-height:1;}
+.comp-body{padding:8px 20px 0;}
+.comp-title{font-size:24px;font-weight:900;line-height:1.35;letter-spacing:-.5px;}
+.comp-ref{font-size:13px;color:#2563EB;font-weight:600;margin-top:8px;}
+.comp-sum{margin:16px 20px 0;border:1.5px solid #E5E7EB;border-radius:14px;padding:14px 16px;}
+.comp-sum-t{font-size:14px;font-weight:800;margin-bottom:10px;}
+.comp-r{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+.ck2{color:#888;}.cv{font-weight:500;}
+.comp-notice{margin-top:12px;padding-top:12px;border-top:1px solid #F0F0F0;font-size:12px;color:#AAAAAA;text-align:center;line-height:1.7;}
+.ticket{margin:16px 20px 0;background:linear-gradient(155deg,#172B45,#1C4070 60%,#2460A0 100%);border-radius:18px;padding:18px 20px;position:relative;overflow:hidden;}
+.ticket::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 80% 10%,rgba(255,255,255,.07) 0%,transparent 60%);}
+.ticket-title-row{text-align:center;font-size:15px;font-weight:800;color:#fff;padding-bottom:14px;border-bottom:1px dashed rgba(255,255,255,.3);position:relative;z-index:1;}
+.ticket-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 8px;margin-top:14px;position:relative;z-index:1;}
+.tl{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:3px;}
+.tv{font-size:13px;font-weight:700;color:#fff;}
+.tfoot{padding:12px 20px;font-size:12px;color:#888;text-align:center;line-height:1.7;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SCREEN 7 — 마이페이지
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.profile-row{padding:8px 20px 14px;background:#fff;display:flex;gap:14px;align-items:flex-start;}
+.pb{font-size:16px;font-weight:800;display:flex;align-items:center;gap:4px;}
+.pb-ch{color:#AAAAAA;font-size:13px;}
+.pd{font-size:13px;color:#888;line-height:1.6;margin-top:4px;}
+.psns{font-size:12px;color:#AAAAAA;margin-top:3px;}
+.pimg{width:60px;height:60px;border-radius:12px;background:linear-gradient(135deg,#1859C5,#0B3A80);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
+.money-bar{margin:0 20px;background:#F7F8FA;border:1.5px solid #EBEBEB;border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+.ml{display:flex;align-items:center;gap:8px;}
+.mbadge{width:28px;height:28px;background:#111;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;}
+.mamt{font-size:17px;font-weight:800;}.munit{font-size:14px;color:#777;font-weight:500;}
+.chg-btn{background:#fff;border:1.5px solid #E5E7EB;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
+.mtabs{display:flex;border-bottom:1.5px solid #F0F0F0;margin-top:12px;background:#fff;}
+.mt{flex:1;text-align:center;padding:11px 0;font-size:13px;font-weight:500;color:#AAAAAA;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;}
+.mt.on{color:#111;font-weight:700;border-bottom-color:#111;}
+.interest-box{margin:12px 20px;background:linear-gradient(90deg,#F8F3FF,#EEF6FF);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+.interest-txt{font-size:13px;font-weight:700;}.interest-sub{font-size:11px;color:#888;margin-top:2px;}
+.interest-chars{font-size:28px;}
+.mctabs{display:flex;border-bottom:1.5px solid #F0F0F0;background:#fff;}
+.mct{padding:12px 14px;font-size:14px;font-weight:500;color:#AAAAAA;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;}
+.mct.on{color:#111;font-weight:700;border-bottom-color:#111;}
+.menu-list{padding:0 20px;}
+.mr{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid #F5F5F5;cursor:pointer;}
+.mr:last-child{border-bottom:none;}
+.mlbl{font-size:14px;font-weight:500;}
+.mrarea{display:flex;align-items:center;gap:8px;}
+.mcnt{font-size:13px;color:#AAAAAA;}
+.rbadge{background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.mch{font-size:14px;color:#CCCCCC;}
+.cs-zone{padding:8px 20px 16px;}
+.cs{width:100%;padding:17px;background:#111;color:#fff;border:none;border-radius:16px;font-size:16px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
+
+/* ── S1 탐색 탭 리스트 뷰 ── */
+.search-list-wrap{padding:0 20px;}
+.search-meta{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 10px;}
+.search-count{font-size:13px;color:#888;}.search-count strong{color:#111;font-weight:800;}
+.search-filter-row{display:flex;gap:6px;align-items:center;}
+.sf-btn{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#555;border:1.5px solid #E5E7EB;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+.slist-card{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #F5F5F5;cursor:pointer;}
+.slist-card:last-child{border-bottom:none;}
+.slist-img{width:80px;height:80px;border-radius:12px;flex-shrink:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.slist-tc-flag{position:absolute;bottom:0;left:0;right:0;background:rgba(220,38,38,.88);color:#fff;font-size:9px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:.3px;}
+.slist-body{flex:1;min-width:0;}
+.slist-name{font-size:15px;font-weight:800;margin-bottom:2px;}
+.slist-loc{font-size:12px;color:#888;}
+.slist-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
+.slist-tag{font-size:11px;color:#666;background:#F5F7FA;border:1px solid #EAECF0;padding:2px 8px;border-radius:5px;}
+.slist-tag-tc{font-size:11px;color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;padding:2px 8px;border-radius:5px;font-weight:700;}
+.slist-price{font-size:14px;font-weight:800;color:#111;margin-top:4px;}
+.slist-coupon{font-size:11px;color:#2563EB;margin-top:3px;display:flex;align-items:center;gap:3px;}
+.rt-badge-sm{font-size:10px;font-weight:700;background:#EF4444;color:#fff;padding:2px 7px;border-radius:5px;}
+
+/* ── S1 홈 내 기획전 대회 모듈 ── */
+.tc-home-module{margin:14px 20px 0;}
+.tc-home-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.tc-home-title{font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px;}
+.tc-home-title .tc-hdr-badge{font-size:10px;font-weight:800;background:linear-gradient(90deg,#DC2626,#B91C1C);color:#fff;padding:2px 8px;border-radius:5px;}
+.tc-home-more{font-size:12px;color:#888;cursor:pointer;}
+.tc-hcard{flex-shrink:0;width:145px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);border:1px solid #F0F0F0;cursor:pointer;transition:transform .15s;}
+.tc-hcard:active{transform:scale(.97);}
+.tc-hcard-img{height:90px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;}
+.tc-hcard-flag{position:absolute;top:0;left:0;background:linear-gradient(90deg,#DC2626,#B91C1C);color:#fff;font-size:9px;font-weight:800;padding:3px 10px 3px 8px;clip-path:polygon(0 0,100% 0,85% 100%,0 100%);letter-spacing:.3px;}
+.tc-hcard-seats{position:absolute;top:6px;right:8px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;}
+.tc-hcard-seats-g{background:#F0FDF4;color:#16A34A;border:1px solid #BBF7D0;}
+.tc-hcard-seats-r{background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;}
+.tc-hcard-body{padding:8px 10px 10px;}
+.tc-hcard-name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tc-hcard-loc{font-size:11px;color:#888;margin-top:2px;}
+.tc-hcard-price{font-size:13px;font-weight:800;color:#2563EB;margin-top:4px;}
+.filter-bar{display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid #F0F0F0;overflow-x:auto;flex-shrink:0;}
+.filter-bar::-webkit-scrollbar{display:none;}
+.fchip{white-space:nowrap;padding:7px 16px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;border:1.5px solid #E5E7EB;color:#888;background:#fff;}
+.fchip.on{background:#111;color:#fff;border-color:#111;}
+.sub-filter{display:flex;gap:8px;padding:10px 20px;border-bottom:1px solid #F0F0F0;overflow-x:auto;flex-shrink:0;}
+.sub-filter::-webkit-scrollbar{display:none;}
+.sfchip{white-space:nowrap;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;border:1.5px solid #E5E7EB;color:#888;background:#fff;}
+.sfchip.on{background:#2563EB;color:#fff;border-color:#2563EB;}
+.res-card{margin:12px 20px;border:1.5px solid #E5E7EB;border-radius:16px;overflow:hidden;}
+.res-status-bar{padding:8px 14px;font-size:12px;font-weight:700;background:#F8F9FA;color:#888;}
+.res-status-bar.cancel{background:#FEF2F2;color:#DC2626;}
+.res-card-body{padding:14px;display:flex;gap:12px;align-items:center;}
+.rthumb{width:70px;height:70px;border-radius:10px;background:linear-gradient(135deg,#1859C5,#0B3A80);display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;}
+.rinf{flex:1;}
+.rdate{font-size:11px;color:#AAA;margin-bottom:3px;}
+.rname{font-size:16px;font-weight:800;}
+.rsub{font-size:12px;color:#888;margin-top:2px;}
+.rprice{font-size:15px;font-weight:800;color:#111;text-align:right;align-self:flex-start;}
+.res-btns{display:flex;gap:8px;padding:0 14px 14px;}
+.rbtn{flex:1;padding:10px;border:1.5px solid #E5E7EB;border-radius:10px;text-align:center;font-size:13px;font-weight:600;cursor:pointer;background:#fff;font-family:'Noto Sans KR',sans-serif;}
+.rbtn:active{background:#EFF6FF;border-color:#2563EB;color:#2563EB;}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   CANCEL + SHARE OVERLAYS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.bs-overlay{position:absolute;inset:0;z-index:1000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.bs-overlay.show{opacity:1;pointer-events:all;}
+.bs-sheet{background:#fff;border-radius:24px 24px 0 0;width:100%;padding:20px 20px 36px;transform:translateY(20px);transition:transform .25s;}
+.bs-overlay.show .bs-sheet{transform:translateY(0);}
+.bs-handle{width:40px;height:4px;background:#E5E7EB;border-radius:2px;margin:0 auto 18px;}
+.bs-title{font-size:15px;font-weight:800;margin-bottom:16px;}
+.bs-icons{display:flex;gap:20px;justify-content:center;margin-bottom:20px;}
+.bs-ic{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;}
+.bs-ic-box{width:52px;height:52px;border-radius:16px;background:#F5F7FA;display:flex;align-items:center;justify-content:center;font-size:24px;}
+.bs-ic-lb{font-size:11px;color:#666;}
+.dlg-overlay{position:absolute;inset:0;z-index:1001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.dlg-overlay.show{opacity:1;pointer-events:all;}
+.dlg-box{background:#fff;border-radius:22px;width:290px;padding:28px 24px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="phone">
+
+<!-- ══════════════════════════════════════
+     S1 — 예약 메인
+══════════════════════════════════════ -->
+<div class="scr active" id="s1">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">9:41</span>
+    <div class="sb-r">
+      <svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#DDD"/></svg>
+      <svg width="15" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 9.5c.8 0 1.5.7 1.5 1.5S8.8 12.5 8 12.5 6.5 11.8 6.5 11 7.2 9.5 8 9.5Z" fill="#111"/><path d="M5.2 7.6C5.9 6.9 6.9 6.5 8 6.5s2.1.4 2.8 1.1L12 6.4C11 5.3 9.6 4.6 8 4.6S5 5.3 4 6.4L5.2 7.6Z" fill="#111"/><path d="M2.3 4.8C3.6 3.4 5.7 2.5 8 2.5s4.4.9 5.7 2.3L15 3.5C13.3 1.7 10.8.5 8 .5S2.7 1.7 1 3.5L2.3 4.8Z" fill="#111"/></svg>
+      <span class="bat">100</span>
+    </div>
+  </div>
+  <!-- ADDED: correct sentinel tag -->
+  <!-- header icons -->
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px 0;background:#fff;">
+    <span style="font-size:22px;font-weight:900;">예약<span style="color:#2563EB;">.</span></span>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span style="font-size:20px;cursor:pointer;position:relative;">🔔<span style="position:absolute;top:0;right:0;width:7px;height:7px;border-radius:50%;background:#EF4444;border:1.5px solid #fff;"></span></span>
+      <span style="font-size:20px;cursor:pointer;">🔖</span>
+      <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#CBD5E1,#94A3B8);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;">🧑</div>
+    </div>
+  </div>
+  <!-- tabs -->
+  <div class="tabs-bar">
+    <div class="tb on" onclick="s1Tab(0)">홈</div>
+    <div class="tb" onclick="s1Tab(1)">탐색</div>
+    <div class="tb" onclick="s1Tab(2)">조황</div>
+  </div>
+
+  <!-- 단일 .sa 래퍼 -->
+  <div class="sa">
+
+    <!-- ══ 홈 패널 ══ -->
+    <div id="s1Home" style="flex-direction:column;">
+      <div class="hero-wrap">
+        
+        <div class="hero-title">선박 예약 검색</div>
+        <div class="hero-sub">원하는 조건의 출조 선박을 찾아보세요.</div>
+      </div>
+      <div class="srch-wrap">
+        <div class="srch-box">
+          <span class="srch-ph">선박명, 지역, 어종으로 검색해 보세요</span>
+          <span class="srch-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#AAA" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#AAA" stroke-width="2" stroke-linecap="round"/></svg></span>
+        </div>
+      </div>
+      <div class="tags-row">
+        <span class="tag tag-dk">인기검색</span>
+        <span class="tag tag-bl">갈오징어</span>
+        <span class="tag tag-bl">주꾸미</span>
+        <span class="tag tag-bl">참돔</span>
+        <span class="tag tag-bl">우럭</span>
+      </div>
+      <!-- ★ 배너 캐러셀 ★ -->
+      <div class="banner-carousel" id="bannerCarousel">
+        <div class="bc-track" id="bcTrack">
+
+          <!-- 슬라이드 1: 낚시대회 배너 (기존 디자인 완전 유지) -->
+          <div class="bc-slide" onclick="go(1,2)">
+            <div class="tournament-banner" style="margin:0;border-radius:18px;">
+              <div style="position:relative;z-index:1;flex:1;">
+                <div class="tb-season">시즌 1 · 광어다운샷</div>
+                <div class="tb-title">제 1회<br>어바웃피싱<br>챔피언십</div>
+                <div class="tb-date">4월 25일(토) · 충남 마검포항</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+                  <span style="font-size:11px;color:rgba(255,255,255,.7);">참가인원 252명</span>
+                  <span style="font-size:11px;color:rgba(255,255,255,.4);">·</span>
+                  <span style="font-size:11px;color:rgba(255,255,255,.7);">참가비 13만원</span>
+                </div>
+              </div>
+              <div class="tb-badge">참가 모집중</div>
+              <div class="tb-char">🏆</div>
+            </div>
+          </div>
+
+          <!-- 슬라이드 2: 쿠폰 배너 (높이 맞춤) -->
+          <div class="bc-slide">
+            <div class="coupon-banner" style="margin:0;border-radius:18px;align-items:center;">
+              <div class="cb-left">
+                <div class="cb-eyebrow">즉시 할인 이벤트</div>
+                <div class="cb-title">선상 낚시 예약<br>20% 할인 쿠폰</div>
+                <div class="cb-sub">쿠폰 받고 선박 예약해 보세요.</div>
+                <div class="cb-cta">쿠폰 받기 →</div>
+              </div>
+              <div class="cb-discount-badge">20<span style="font-size:22px;font-weight:800;">%</span></div>
+            </div>
+          </div>
+
+        </div>
+        <!-- dot indicator -->
+        <div class="bc-dots">
+          <div class="bc-dot on" onclick="bcGo(0)"></div>
+          <div class="bc-dot" onclick="bcGo(1)"></div>
+        </div>
+      </div>
+      <!-- 낚시대회 참가선박 기획전 모듈 -->
+      <div class="tc-home-module">
+        <div class="tc-home-hdr">
+          <div class="tc-home-title"><span class="tc-hdr-badge">🏆 낚시대회</span> 참가 선박 모집중</div>
+          <span class="tc-home-more" onclick="splanPrev=1;go(1,'splan')">전체보기 ›</span>
+        </div>
+        <div class="boat-scroll" style="padding:0;gap:10px;">
+          <div class="tc-hcard" onclick="openBoat('뉴정원호','SB-AAAA0067',20,5,'1')">
+            <div class="tc-hcard-img" style="background:linear-gradient(135deg,#0F2545,#1A4080);"><div class="tc-hcard-flag">낚시대회</div><span class="tc-hcard-boat-label">뉴정원호</span><span class="tc-hcard-seats tc-hcard-seats-g">잔여 5석</span></div>
+            <div class="tc-hcard-body"><div class="tc-hcard-name">뉴정원호</div><div class="tc-hcard-loc">충남 마검포항</div><div class="tc-hcard-price">130,000원</div></div>
+          </div>
+          <div class="tc-hcard" onclick="openBoat('정원호','SB-AAAA0068',20,3,'1')">
+            <div class="tc-hcard-img" style="background:linear-gradient(135deg,#1D4ED8,#0B3A80);"><div class="tc-hcard-flag">낚시대회</div><span class="tc-hcard-boat-label">정원호</span><span class="tc-hcard-seats tc-hcard-seats-r">잔여 3석</span></div>
+            <div class="tc-hcard-body"><div class="tc-hcard-name">정원호</div><div class="tc-hcard-loc">충남 마검포항</div><div class="tc-hcard-price">130,000원</div></div>
+          </div>
+          <div class="tc-hcard" onclick="openBoat('성진호','SB-AAAA0757',20,3,'1')">
+            <div class="tc-hcard-img" style="background:linear-gradient(135deg,#065F46,#047857);"><div class="tc-hcard-flag">낚시대회</div><span class="tc-hcard-boat-label">성진호</span><span class="tc-hcard-seats tc-hcard-seats-r">잔여 3석</span></div>
+            <div class="tc-hcard-body"><div class="tc-hcard-name">성진호</div><div class="tc-hcard-loc">충남 마검포항</div><div class="tc-hcard-price">130,000원</div></div>
+          </div>
+          <div class="tc-hcard" onclick="openBoat('뉴패밀리호','SB-AAAA0116',20,8,'1')">
+            <div class="tc-hcard-img" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);"><div class="tc-hcard-flag">낚시대회</div><span class="tc-hcard-boat-label">뉴패밀리호</span><span class="tc-hcard-seats tc-hcard-seats-g">잔여 8석</span></div>
+            <div class="tc-hcard-body"><div class="tc-hcard-name">뉴패밀리호</div><div class="tc-hcard-loc">충남 마검포항</div><div class="tc-hcard-price">130,000원</div></div>
+          </div>
+          <div class="tc-hcard" onclick="openBoat('태백호8호','SB-AAAA0742',16,5,'1')">
+            <div class="tc-hcard-img" style="background:linear-gradient(135deg,#0F766E,#0D9488);"><div class="tc-hcard-flag">낚시대회</div><span class="tc-hcard-boat-label">태백호8호</span><span class="tc-hcard-seats tc-hcard-seats-g">잔여 5석</span></div>
+            <div class="tc-hcard-body"><div class="tc-hcard-name">태백호8호</div><div class="tc-hcard-loc">충남 마검포항</div><div class="tc-hcard-price">130,000원</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec-hdr"><span class="sec-main">봄 쭈꾸미낚시</span><span class="sec-more">더보기 ›</span></div>
+      <div class="sec-sub">묵직하게 차오른 알배기 잡으로 출발~!</div>
+      <div class="boat-scroll">
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#B91C1C,#7C2020);"><span class="bcard-boat-lbl">홍탄피싱호</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">홍탄피싱호</div><div class="bc-loc">충남 태안군 · 119.6km</div><div class="bc-tags"><span class="bc-tag">갈오징어</span><span class="bc-tag">주꾸미</span></div><div class="bc-price">60,000원~</div></div></div>
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#1D4ED8,#0B3A80);"><span class="bcard-boat-lbl">뉴청윤호</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">뉴청윤호</div><div class="bc-loc">인천 옹진군 · 55.1km</div><div class="bc-tags"><span class="bc-tag">주꾸미</span><span class="bc-tag">황어</span></div><div class="bc-price">80,000원~</div></div></div>
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#065F46,#047857);"><span class="bcard-boat-lbl">동인호</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">동인호</div><div class="bc-loc">경북 포항시 · 290.3km</div><div class="bc-tags"><span class="bc-tag">대구</span><span class="bc-tag">도다리</span></div><div class="bc-price">70,000원~</div></div></div>
+      </div>
+      <div class="plan-banner" onclick="go(1,2)">
+        <div style="position:relative;z-index:1;flex:1;"><div class="pb-badge">기획전</div><div class="pb-title">바다의 은빛 황제<br>꿈의 어종 감성돔!</div><div class="pb-sub">짜릿한 손맛 가득한 출조<br>인기 선박과 함께하세요~!</div></div>
+        
+      </div>
+      <div class="boat-scroll" style="margin-top:14px;">
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#1D4ED8,#0B3A80);"><span class="bcard-boat-lbl">드림피싱</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">드림피싱</div><div class="bc-loc">경남 통영시 · 327.7km</div><div class="bc-tags"><span class="bc-tag">감성돔</span></div><div class="bc-price">110,000원~</div></div></div>
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);"><span class="bcard-boat-lbl">거제진성호</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">거제진성호</div><div class="bc-loc">경남 거제시 · 328.3km</div><div class="bc-tags"><span class="bc-tag">감성돔</span></div><div class="bc-price">110,000원~</div></div></div>
+        <div class="bcard"><div class="bcard-img"><div class="bcard-img-inner" style="background:linear-gradient(135deg,#0F766E,#0D9488);"><span class="bcard-boat-lbl">창만호</span></div><div class="rt-badge">실시간</div></div><div class="bcard-body"><div class="bc-name">창만호</div><div class="bc-loc">경남 창원시 · 320.5km</div><div class="bc-tags"><span class="bc-tag">감성돔</span></div><div class="bc-price">120,000원~</div></div></div>
+      </div>
+      <div class="sec-hdr"><span class="sec-main">요즘 바다 [조황]은?</span></div>
+      <div class="sec-sub">최근 바다의 이야기를 들려드려요!</div>
+      <div class="johwang-row">
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#1E3A5F,#2460A0);"><span class="jcard-fish-lbl">광어</span></div><div class="jcard-label">서해 광어</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#4A1942,#7C3AED);"><span class="jcard-fish-lbl">주꾸미</span></div><div class="jcard-label">남해 주꾸미</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#064E3B,#047857);"><span class="jcard-fish-lbl">우럭</span></div><div class="jcard-label">동해 우럭</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#7C2020,#B91C1C);"><span class="jcard-fish-lbl">감성돔</span></div><div class="jcard-label">제주 감성돔</div></div>
+      </div>
+      <div style="height:16px;"></div>
+    </div><!-- #s1Home end -->
+
+    <!-- ══ 탐색 패널 ══ -->
+    <div id="s1Search" style="display:none;flex-direction:column;">
+      <div class="srch-wrap" style="padding:12px 20px 0;">
+        <div class="srch-box">
+          <span class="srch-ph">선박명, 지역, 어종으로 검색해 보세요.</span>
+          <span class="srch-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#AAA" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="#AAA" stroke-width="2" stroke-linecap="round"/></svg></span>
+        </div>
+      </div>
+      <div class="search-meta">
+        <div class="search-count">검색결과 <strong>746개</strong></div>
+        <div class="search-filter-row">
+          <button class="sf-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M7 12h10M11 18h2" stroke="#555" stroke-width="2" stroke-linecap="round"/></svg> 필터</button>
+          <button class="sf-btn">거리순 ↕</button>
+        </div>
+      </div>
+      <div class="search-list-wrap">
+        <div class="slist-card" onclick="openBoat('뉴정원호','SB-AAAA0067',20,5,'1')">
+          <div class="slist-img" style="background:linear-gradient(135deg,#0F2545,#1A4080);"><span class="slist-boat-lbl">뉴정원호</span><div class="slist-tc-flag">낚시대회</div></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">뉴정원호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">충남 보령시 마검포항 · 34.7km</div>
+            <div class="slist-tags"><span class="slist-tag-tc">🏆 낚시대회 참가</span><span class="slist-tag">광어</span><span class="slist-tag">다운샷</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><div class="slist-price">130,000원</div><span style="font-size:11px;font-weight:600;color:#16A34A;background:#F0FDF4;border:1px solid #BBF7D0;padding:1px 7px;border-radius:8px;">잔여 5석</span></div>
+          </div>
+        </div>
+        <div class="slist-card" onclick="openBoat('정원호','SB-AAAA0068',20,3,'1')">
+          <div class="slist-img" style="background:linear-gradient(135deg,#1D4ED8,#0B3A80);"><span class="slist-boat-lbl">정원호</span><div class="slist-tc-flag">낚시대회</div></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">정원호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">충남 보령시 마검포항 · 34.7km</div>
+            <div class="slist-tags"><span class="slist-tag-tc">🏆 낚시대회 참가</span><span class="slist-tag">광어</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><div class="slist-price">130,000원</div><span style="font-size:11px;font-weight:600;color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;padding:1px 7px;border-radius:8px;">잔여 3석</span></div>
+          </div>
+        </div>
+        <div class="slist-card">
+          <div class="slist-img" style="background:linear-gradient(135deg,#B91C1C,#7C2020);"><span class="bcard-boat-lbl">홍탄피싱호</span></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">뉴스타호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">인천 중구 · 34.7km</div>
+            <div class="slist-tags"><span class="slist-tag">노래미</span><span class="slist-tag">주꾸미</span><span class="slist-tag">광어</span><span class="slist-tag">우럭</span></div>
+            <div class="slist-price">90,000원~</div>
+            <div class="slist-coupon"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="8" rx="2" stroke="#2563EB" stroke-width="1.3"/><path d="M5 8h6" stroke="#2563EB" stroke-width="1.3" stroke-linecap="round"/></svg> 할인쿠폰 적용 가능</div>
+          </div>
+        </div>
+        <div class="slist-card" onclick="openBoat('성진호','SB-AAAA0757',20,3,'1')">
+          <div class="slist-img" style="background:linear-gradient(135deg,#065F46,#047857);"><span class="slist-boat-lbl">성진호</span><div class="slist-tc-flag">낚시대회</div></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">성진호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">충남 보령시 마검포항 · 35.1km</div>
+            <div class="slist-tags"><span class="slist-tag-tc">🏆 낚시대회 참가</span><span class="slist-tag">광어</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><div class="slist-price">130,000원</div><span style="font-size:11px;font-weight:600;color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;padding:1px 7px;border-radius:8px;">잔여 3석</span></div>
+          </div>
+        </div>
+        <div class="slist-card">
+          <div class="slist-img" style="background:linear-gradient(135deg,#1E3A5F,#2460A0);"><span class="slist-boat-lbl">덕적호</span></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">덕적호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">인천 중구 · 34.7km</div>
+            <div class="slist-tags"><span class="slist-tag">노래미</span><span class="slist-tag">주꾸미</span><span class="slist-tag">광어</span><span class="slist-tag">우럭</span></div>
+            <div class="slist-price">45,000원~</div>
+            <div class="slist-coupon"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="8" rx="2" stroke="#2563EB" stroke-width="1.3"/><path d="M5 8h6" stroke="#2563EB" stroke-width="1.3" stroke-linecap="round"/></svg> 할인쿠폰 적용 가능</div>
+          </div>
+        </div>
+        <div class="slist-card" onclick="openBoat('태백호8호','SB-AAAA0742',16,5,'1')">
+          <div class="slist-img" style="background:linear-gradient(135deg,#0F766E,#0D9488);"><span class="slist-boat-lbl">태백호8호</span><div class="slist-tc-flag">낚시대회</div></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">태백호8호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">충남 보령시 마검포항 · 35.4km</div>
+            <div class="slist-tags"><span class="slist-tag-tc">🏆 낚시대회 참가</span><span class="slist-tag">광어</span></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><div class="slist-price">130,000원</div><span style="font-size:11px;font-weight:600;color:#16A34A;background:#F0FDF4;border:1px solid #BBF7D0;padding:1px 7px;border-radius:8px;">잔여 5석</span></div>
+          </div>
+        </div>
+        <div class="slist-card">
+          <div class="slist-img" style="background:linear-gradient(135deg,#7C2020,#B91C1C);"><span class="slist-boat-lbl">드래곤호</span></div>
+          <div class="slist-body">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><div class="slist-name">드래곤호</div><span class="rt-badge-sm">실시간</span></div>
+            <div class="slist-loc">경기 안산시 · 38.2km</div>
+            <div class="slist-tags"><span class="slist-tag">광어</span><span class="slist-tag">우럭</span></div>
+            <div class="slist-price">80,000원~</div>
+          </div>
+        </div>
+      </div>
+      <div style="height:20px;"></div>
+    </div><!-- #s1Search end -->
+
+    <!-- ══ 조황 패널 ══ -->
+    <div id="s1Johwang" style="display:none;flex-direction:column;">
+      <div class="johwang-row" style="padding-top:16px;">
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#1E3A5F,#2460A0);"><span class="jcard-fish-lbl">광어</span></div><div class="jcard-label">서해 광어</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#4A1942,#7C3AED);"><span class="jcard-fish-lbl">주꾸미</span></div><div class="jcard-label">남해 주꾸미</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#064E3B,#047857);"><span class="jcard-fish-lbl">우럭</span></div><div class="jcard-label">동해 우럭</div></div>
+        <div class="jcard"><div class="jcard-bg" style="background:linear-gradient(135deg,#7C2020,#B91C1C);"><span class="jcard-fish-lbl">감성돔</span></div><div class="jcard-label">제주 감성돔</div></div>
+      </div>
+      <div style="padding:20px;text-align:center;color:#AAA;font-size:14px;margin-top:20px;">조황 정보를 불러오는 중...</div>
+    </div><!-- #s1Johwang end -->
+
+  </div><!-- .sa end -->
+
+  <div class="bnav">
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V10.5z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 21v-7h6v7" stroke="#AAAAAA" stroke-width="1.6"/></svg><div class="ni-lb">홈</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M4 4h16a1 1 0 011 1v10a1 1 0 01-1 1H8l-4 4V5a1 1 0 011-1z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="ni-lb">커뮤니티</div></div>
+    <div class="ni on"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 17c2-3 5-4 9-4s7 1 9 4" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/><path d="M5 17l-1 3h16l-1-3" fill="#2563EB" stroke="#2563EB" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3v10M8 7h8" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb" style="color:#2563EB;font-weight:700;">예약</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M20.6 11.4l-8-8A2 2 0 0011.2 3H5a2 2 0 00-2 2v6.2a2 2 0 00.6 1.4l8 8a2 2 0 002.8 0l6.2-6.2a2 2 0 000-2.8z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.2" fill="#AAAAAA"/></svg><div class="ni-lb">중고장터</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6h18" stroke="#AAAAAA" stroke-width="1.6"/><path d="M16 10a4 4 0 01-8 0" stroke="#AAAAAA" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb">쇼핑</div></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     S2 — 이벤트 상세 (낚시대회) - 하단탭 없음
+══════════════════════════════════════ -->
+<div class="scr" id="s2">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">8:00</span>
+    <div class="sb-r">
+      <svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg>
+      <span class="sig5">5G</span><span class="bat">85</span>
+    </div>
+  </div>
+  <div class="top-bar">
+    <span class="back" onclick="back(2,1)">‹</span>
+    <span class="top-title">낚시대회</span>
+  </div>
+
+  <div style="flex-shrink:0;background:#fff;">
+    <div class="t-hero">
+      <div>
+        <div class="t-title">제 1회<br>어바웃피싱<br>챔피언십</div>
+        <div class="t-date">4월 25일(토) 충남 마검포항</div>
+        <div class="t-tagrow"><span class="ttag">시즌 1</span><span class="ttag">광어다운샷</span></div>
+      </div>
+      <div class="char-area"><div class="char-trophy-only">🏆</div></div>
+    </div>
+
+    <div class="stats-wrap" style="margin-top:0;">
+      <div class="rec-lbl">참가자 모집중</div>
+      <div class="stats-row">
+        <div><div class="sc-lbl">참가인원</div><div class="sc-val">252명</div></div>
+        <div><div class="sc-lbl">참가선박</div><div class="sc-val">14척</div></div>
+        <div><div class="sc-lbl">참가비</div><div class="sc-val">13만원</div></div>
+      </div>
+    </div>
+
+    <div class="dtabs" id="dt">
+      <div class="dtab on" onclick="tab(0)">대회소개</div>
+      <div class="dtab" onclick="tab(1)">참가선박</div>
+      <div class="dtab" onclick="tab(2)">시상</div>
+      <div class="dtab" onclick="tab(3)">일정</div>
+      <div class="dtab" onclick="tab(4)">협찬</div>
+    </div>
+  </div>
+
+  <div class="sa">
+    <div id="dc"></div>
+    <div id="sp-wrap" style="display:none;">
+      <div style="padding:24px 0;">
+
+        <div class="sponsor-section-title">Title Sponsor</div>
+        <div class="sponsor-main-card">
+          <div class="sponsor-main-inner">
+            <div class="sponsor-logo-mark" style="background:linear-gradient(135deg,#0A1628,#1A4080);width:64px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <span style="font-size:18px;font-weight:900;color:#fff;letter-spacing:-1px;">AF</span>
+            </div>
+            <div class="sponsor-main-info">
+              <div class="sponsor-main-tag">타이틀 스폰서</div>
+              <div class="sponsor-main-name">어바웃피싱</div>
+              <div class="sponsor-main-desc">낚시 예약 플랫폼 · 대회 주최 및 운영</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sponsor-divider"></div>
+        <div class="sponsor-section-title">Official Sponsors</div>
+        <div class="sponsor-grid">
+          <div class="sponsor-item">
+            <div class="sponsor-item-logo" style="background:#0B2F5E;">
+              <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:-0.5px;">BM</span>
+            </div>
+            <div><div class="sponsor-item-name">바다낚시마트</div><div class="sponsor-item-desc">낚시 용품 협찬</div></div>
+          </div>
+          <div class="sponsor-item">
+            <div class="sponsor-item-logo" style="background:#064E3B;">
+              <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:-0.5px;">FK</span>
+            </div>
+            <div><div class="sponsor-item-name">피싱기어코리아</div><div class="sponsor-item-desc">굿즈 협찬</div></div>
+          </div>
+        </div>
+
+        <div class="sponsor-divider"></div>
+        <div class="sponsor-section-title">Supporting Sponsors</div>
+        <div class="sponsor-grid">
+          <div class="sponsor-item">
+            <div class="sponsor-item-logo" style="background:#1C1C1E;">
+              <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:-0.5px;">FC</span>
+            </div>
+            <div><div class="sponsor-item-name">피싱캡</div><div class="sponsor-item-desc">한정판 모자</div></div>
+          </div>
+          <div class="sponsor-item">
+            <div class="sponsor-item-logo" style="background:#6D28D9;">
+              <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:-0.5px;">EM</span>
+            </div>
+            <div><div class="sponsor-item-name">에기마니아</div><div class="sponsor-item-desc">에기 · 히든훅</div></div>
+          </div>
+          <div class="sponsor-item">
+            <div class="sponsor-item-logo" style="background:#065F46;">
+              <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:-0.5px;">EC</span>
+            </div>
+            <div><div class="sponsor-item-name">에코백컴퍼니</div><div class="sponsor-item-desc">리유저블백</div></div>
+          </div>
+        </div>
+
+        <div class="sponsor-notice">협찬 문의 · partnership [at] aboutfishing.kr</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta-zone">
+    <button class="cta" onclick="splanPrev=2;go(2,'splan')">참가 신청하기</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S_BOAT — 선박 상세 - 하단탭 없음
+══════════════════════════════════════ -->
+<div class="scr" id="sboat">
+  <div class="sb" style="background:transparent;position:absolute;top:0;left:0;right:0;z-index:10;">
+    <span class="sb-t" style="color:#fff;">9:41</span>
+    <div class="sb-r">
+      <svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#fff"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#fff"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#fff"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="rgba(255,255,255,.5)"/></svg>
+      <span class="sig5" style="color:#fff;">5G</span>
+      <span class="bat">100</span>
+    </div>
+  </div>
+
+  <!-- Hero image -->
+  <div class="boat-hero" style="flex-shrink:0;">
+    <div class="boat-hero-fish" id="boatHeroImg"><span class="boat-hero-name-lbl" id="boatHeroLbl">뉴정원호</span></div>
+    <div class="boat-hero-overlay"></div>
+    <div class="boat-hero-nav" style="top:50px;">
+      <button class="boat-hero-back" onclick="boatBack()">‹</button>
+      <div class="boat-hero-actions">
+        <button class="boat-hero-action"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 12v8a1 1 0 001 1h14a1 1 0 001-1v-8M16 6l-4-4-4 4M12 2v13" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="boat-hero-action"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 3h14a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="boat-hero-dots">
+      <div class="boat-hero-dot on"></div>
+      <div class="boat-hero-dot"></div>
+      <div class="boat-hero-dot"></div>
+      <div class="boat-hero-dot"></div>
+      <div class="boat-hero-dot"></div>
+    </div>
+    <div style="position:absolute;bottom:12px;right:14px;font-size:11px;color:rgba(255,255,255,.7);">1/5</div>
+  </div>
+
+  <div class="sa">
+    <!-- 기본 정보 -->
+    <div class="boat-info">
+      <!-- 낚시대회 배지 -->
+      <div class="tc-info-badge">낚시대회 참가 선박</div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+        <div>
+          <div class="boat-name" id="boatName">뉴정원호</div>
+          <div class="boat-meta" id="boatMeta">충남 마검포항 · 20명 탑승 · SB-AAAA0067</div>
+        </div>
+        <div class="call-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" stroke="#2563EB" stroke-width="1.8"/></svg>
+          전화하기
+        </div>
+      </div>
+      <div class="boat-fish-tags">
+        <span class="bft" style="background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;">광어 다운샷</span>
+        <span class="bft">낚시대회</span>
+        <span class="bft">최대어 계측</span>
+      </div>
+    </div>
+
+    <!-- 상품 정보 / 업체 정보 탭 -->
+    <div class="boat-tabs" style="margin-top:0;">
+      <div class="btab on" id="btab0" onclick="boatTab(0)">상품 정보</div>
+      <div class="btab" id="btab1" onclick="boatTab(1)">업체 정보</div>
+    </div>
+
+    <!-- 상품 정보 탭 콘텐츠 -->
+    <div id="boatTabContent0">
+
+      <!-- 달력 섹션 -->
+      <div class="prod-cal-wrap">
+        <div class="prod-cal-nav">
+          <button class="cal-nav-btn">‹</button>
+          <span class="cal-month-title">2026년 4월</span>
+          <button class="cal-nav-btn">›</button>
+        </div>
+        <div class="prod-cal-grid">
+          <div class="cal-dow sun">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow sat">토</div>
+          <!-- 4월 1일 = 수요일 (offset 3) -->
+          <div class="cal-cell empty"></div><div class="cal-cell empty"></div><div class="cal-cell empty"></div>
+          <div class="cal-cell">1</div><div class="cal-cell">2</div><div class="cal-cell">3</div><div class="cal-cell sat">4</div>
+          <div class="cal-cell sun">5</div><div class="cal-cell">6</div><div class="cal-cell">7</div><div class="cal-cell">8</div><div class="cal-cell">9</div><div class="cal-cell">10</div><div class="cal-cell sat">11</div>
+          <div class="cal-cell sun">12</div><div class="cal-cell">13</div><div class="cal-cell">14</div><div class="cal-cell">15</div><div class="cal-cell">16</div><div class="cal-cell">17</div><div class="cal-cell sat">18</div>
+          <div class="cal-cell sun">19</div><div class="cal-cell">20</div><div class="cal-cell">21</div><div class="cal-cell">22</div><div class="cal-cell">23</div><div class="cal-cell">24</div><div class="cal-cell sat sel">25</div>
+          <div class="cal-cell sun">26</div><div class="cal-cell">27</div><div class="cal-cell">28</div><div class="cal-cell">29</div><div class="cal-cell">30</div>
+        </div>
+      </div>
+
+      <!-- 선택된 날짜 + 상품 -->
+      <div class="prod-sel-date">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="#2563EB" stroke-width="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round"/></svg>
+        2026년 4월 25일
+      </div>
+
+      <!-- 상품 카드 (레퍼런스 스타일) -->
+      <div class="prod-item-card">
+        <div class="prod-item-top">
+          <div>
+            <div class="prod-item-tags">
+              <span class="prod-tag-red">낚시대회</span>
+              <span class="prod-tag-blue">광어 다운샷</span>
+            </div>
+            <div class="prod-item-name" id="boatProdName">제1회 어바웃피싱 챔피언십 참가권</div>
+          </div>
+          <div class="prod-item-price-wrap">
+            <div class="prod-item-price">130,000원</div>
+            <div class="prod-item-seats" id="boatProdSeats">잔여 5석</div>
+          </div>
+        </div>
+        <div class="prod-item-rows">
+          <div class="prod-item-row"><span class="pik">대회 일자</span><span class="piv">2026년 4월 25일 (토)</span></div>
+          <div class="prod-item-row"><span class="pik">집결 시간</span><span class="piv">새벽 03:00</span></div>
+          <div class="prod-item-row"><span class="pik">출항 시간</span><span class="piv">06:00</span></div>
+          <div class="prod-item-row"><span class="pik">대회 장소</span><span class="piv">충남 마검포항 (수협 공판장 앞)</span></div>
+          <div class="prod-item-row"><span class="pik">대회 어종</span><span class="piv">광어 다운샷</span></div>
+          <div class="prod-item-row"><span class="pik">계측 방식</span><span class="piv">최대어(길이)</span></div>
+          <div class="prod-item-row"><span class="pik">주최</span><span class="piv">어바웃피싱</span></div>
+        </div>
+        <div class="prod-item-goods">
+          <span class="prod-goods-badge">굿즈</span>
+          한정판 모자 · 스티커 · 줄탄에기(1) · 히든훅(1) · 리유저블백
+        </div>
+        <div class="prod-item-refund">
+          ⚠️ 취소/환불: 대회 5일 전(2026.04.20)까지 100% 환불 · 이후 환불 불가
+        </div>
+        <button class="tour-cta-btn" style="margin-top:14px;" onclick="go('sboat','s5a');initPayFlow(130000,5)">참가신청</button>
+        <div class="tour-cta-note">인앱 결제 한정 · 할인 적용 불가</div>
+      </div>
+
+    </div>
+
+    <!-- 업체 정보 탭 콘텐츠 -->
+    <div id="boatTabContent1" style="display:none;padding:20px;">
+      <div style="font-size:15px;font-weight:800;margin-bottom:16px;" id="bizdName">뉴정원호</div>
+      <div style="font-size:13px;color:#555;line-height:2;">
+        <div>등록번호 SB-AAAA0067</div>
+        <div>위치 충남 보령시 마검포항</div>
+        <div>최대 탑승 20명</div>
+        <div>대표자 홍선주</div>
+        <div>연락처 041-930-XXXX</div>
+      </div>
+    </div>
+
+    <div style="height:20px;"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S_PLAN — 기획전 서브페이지 - 하단탭 없음
+══════════════════════════════════════ -->
+<div class="scr" id="splan">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">8:00</span>
+    <div class="sb-r">
+      <svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg>
+      <span class="sig5">5G</span><span class="bat">85</span>
+    </div>
+  </div>
+  <div class="plan-top top-bar">
+    <span class="back" onclick="back('splan',splanPrev)">‹</span>
+    <div class="top-bar-actions">
+      <button class="icon-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="2.5" stroke="#555" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" stroke="#555" stroke-width="1.8"/><circle cx="18" cy="19" r="2.5" stroke="#555" stroke-width="1.8"/><path d="M8.5 13.5l7 4M15.5 6.5l-7 4" stroke="#555" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="sa">
+    <!-- 낚시대회 상단 안내 배너 -->
+    <div style="margin:0 0 0;background:linear-gradient(90deg,#0A1628,#1A4080);padding:12px 20px;display:flex;align-items:center;gap:10px;">
+      <span style="font-size:18px;">🏆</span>
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#60A5FA;margin-bottom:2px;">제1회 어바웃피싱 챔피언십 · 낚시대회 참가선박</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.7);">2026.04.25(토) · 충남 마검포항 · 선박 클릭 시 상세 확인</div>
+      </div>
+    </div>
+    <div class="plan-badge" style="margin-top:12px;">기획전</div>
+    <div class="plan-title">제 1회 어바웃피싱 챔피언십</div>
+    <div class="plan-sub">초대 챔피언은 나야 나~</div>
+
+    <div class="plan-grid">
+      <div class="plan-card" onclick="openBoat('뉴정원호','SB-AAAA0067',20,5,'splan')">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#1D4ED8,#0B3A80);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">뉴정원호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">뉴정원호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-avail">잔여 5석</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openBoat('정원호','SB-AAAA0068',20,3,'splan')">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#065F46,#047857);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">정원호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">정원호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-avail" style="color:#EF4444;background:#FEF2F2;border-color:#FECACA;">잔여 3석</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openBoat('성진호','SB-AAAA0757',20,3,'splan')">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">성진호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">성진호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-avail" style="color:#EF4444;background:#FEF2F2;border-color:#FECACA;">잔여 3석</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openBoat('뉴패밀리호','SB-AAAA0116',20,8,'splan')">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#6B7280,#9CA3AF);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">뉴패밀리호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">뉴패밀리호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-avail">잔여 8석</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openBoat('바다사랑호','SB-AAAA0312',20,0)">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#374151,#4B5563);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">바다사랑호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">바다사랑호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-full">모집 마감</span>
+        </div>
+      </div>
+      <div class="plan-card" onclick="openBoat('태백호8호','SB-AAAA0742',16,5,'splan')">
+        <div class="plan-card-img" style="background:linear-gradient(135deg,#0F766E,#0D9488);">
+          <div class="tc-flag-corner"></div>
+          <span class="plan-boat-lbl">태백호8호</span>
+        </div>
+        <div class="plan-card-body">
+          <div class="plan-card-name">태백호8호</div>
+          <div class="plan-card-price">130,000원</div>
+          <span class="plan-avail">잔여 5석</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S5A — 결제 페이지 1: 상품 + 달력 + 인원 선택
+══════════════════════════════════════ -->
+<div class="scr" id="s5a">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">8:00</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">85</span></div>
+  </div>
+  <div class="top-bar" style="border-bottom:1px solid #F0F0F0;">
+    <span class="back" onclick="back('s5a','sboat')">‹</span>
+  </div>
+
+  <div class="sa">
+    <!-- 예약 상품 카드 -->
+    <div class="prod-card">
+      <div class="prod-card-top">
+        <div class="prod-name">광어다운샷 홀림</div>
+        <div class="prod-price">130,000원</div>
+      </div>
+      <div class="prod-detail">
+        <div class="pd-row"><span class="pd-k">남은자리</span><span class="pd-v" style="color:#EF4444;">9/9석</span></div>
+        <div class="pd-row"><span class="pd-k">어종</span><span class="pd-v">광어</span></div>
+        <div class="pd-row"><span class="pd-k">이용시간</span><span class="pd-v">04:00 - 13:00 (당일)</span></div>
+        <div class="pd-row"><span class="pd-k">자리배정</span><span class="pd-v">추첨</span></div>
+        <div class="pd-row"><span class="pd-k">최소인원</span><span class="pd-v">3인</span></div>
+        <div class="pd-row"><span class="pd-k">출조버스</span><span class="pd-v">미운행</span></div>
+      </div>
+    </div>
+
+    <!-- 예약일 선택 달력 -->
+    <div class="cal-section">
+      <div class="slot-date-label" style="padding:16px 20px 12px;font-size:16px;font-weight:800;">예약일 선택</div>
+      <div class="cal-wrap" style="padding-top:0;" id="calWrap2">
+        <div class="cal-nav">
+          <button class="cal-arrow" onclick="changeMonth2(-1)">‹</button>
+          <span class="cal-month" id="calMonthLabel2"></span>
+          <button class="cal-arrow" onclick="changeMonth2(1)">›</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+        </div>
+        <div class="cal-grid" id="calDays2"></div>
+      </div>
+    </div>
+
+    <!-- 예약 인원 -->
+    <div class="headcount-wrap">
+      <div class="headcount-title">예약 인원</div>
+      <div class="hc-row">
+        <div class="hc-left">
+          <div class="hc-type">대인</div>
+          <div class="hc-price">130,000원</div>
+        </div>
+        <div class="hc-ctrl">
+          <div class="hc-btn" onclick="changeCount(-1)">−</div>
+          <div class="hc-count" id="hcCount">0</div>
+          <div class="hc-btn" onclick="changeCount(1)">+</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:20px;"></div>
+  </div>
+
+  <div class="cta-zone">
+    <button class="cta" id="s5aCta" style="background:#D1D5DB;cursor:default;" onclick="goToS5B()">0원 결제하기</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S5B — 결제 페이지 2: 예약자 정보 + 상품정보 + 쿠폰
+══════════════════════════════════════ -->
+<div class="scr" id="s5b">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">8:00</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">85</span></div>
+  </div>
+  <div class="top-bar" style="border-bottom:1px solid #F0F0F0;">
+    <span class="back" onclick="back('s5b','s5a')">‹</span>
+  </div>
+
+  <div class="sa">
+    <!-- 예약 안내 -->
+    <div class="pay-notice">결제가 완료 되면 예약 신청이 완료됩니다.<br>업체에서 확인 후 예약 확정까지 최대 3일이 걸릴 수 있습니다.</div>
+
+    <!-- 예약자 정보 -->
+    <div class="sec-label">예약 정보</div>
+    <div class="inp-wrap">
+      <input class="inp" type="text" placeholder="예약자 이름을 입력해주세요">
+      <input class="inp" type="tel" placeholder="예약자 전화번호를 입력해주세요">
+    </div>
+
+    <!-- 상품 정보 -->
+    <div class="sec-label">상품 정보</div>
+    <div class="info-box" style="margin-bottom:0;">
+      <div class="info-box-row"><span class="ibk">상품명</span><span class="ibv">광어다운샷 홀림</span></div>
+      <div class="info-box-row"><span class="ibk">상품금액</span><span class="ibv">130,000원</span></div>
+      <div class="info-box-row"><span class="ibk">예약 인원</span><span class="ibv" id="s5bCount">1명</span></div>
+      <div class="info-box-row"><span class="ibk">예약일정</span><span class="ibv">2026.04.25, 04:00 AM ~ (당일)01:00 PM</span></div>
+      <div class="info-box-row"><span class="ibk">주소</span><span class="ibv">충남 보령시 오천면 소성리 7</span></div>
+      <div class="info-box-row"><span class="ibk">자리 배정</span><span class="ibv">추첨</span></div>
+    </div>
+
+    <!-- 결제 금액 -->
+    <div class="sec-label">결제 금액</div>
+    <div class="price-sum-box" style="border:1.5px solid #E5E7EB;border-radius:14px;padding:14px 16px;margin-bottom:20px;">
+      <div class="ps-row pstk-row" style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#2563EB;padding:0 0 12px;border-bottom:1px solid #F0F0F0;">
+        <span>결제 금액</span><span id="s5bTotal">130,000원</span>
+      </div>
+      <div class="ps-row" style="margin-top:8px;"><span class="psk">상품 금액</span><span class="psv" id="s5bAmt">130,000원</span></div>
+      <div class="ps-row"><span class="psk">예약 인원</span><span class="psv" id="s5bPpl">1명</span></div>
+      <div class="ps-row" style="border-bottom:none;"><span class="psk" style="font-weight:700;color:#111;">총 결제 금액</span><span class="psv" style="font-weight:800;color:#2563EB;" id="s5bFinal">130,000원</span></div>
+    </div>
+  </div>
+
+  <div class="cta-zone">
+    <button class="cta" id="s5bCta" onclick="go('s5b','s5c')">130,000원 결제하기</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S5C — 결제 페이지 3: 결제 수단 선택
+══════════════════════════════════════ -->
+<div class="scr" id="s5c">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">8:00</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">85</span></div>
+  </div>
+  <div class="top-bar" style="border-bottom:1px solid #F0F0F0;">
+    <span class="back" onclick="back('s5c','s5b')">‹</span>
+  </div>
+
+  <div class="sa">
+    <!-- 결제 금액 박스 -->
+    <div class="pay-amount-box" style="margin-top:14px;">
+      <div class="pay-amount-top">
+        <span class="pay-amount-label">결제 금액</span>
+        <span class="pay-amount-value" id="s5cTotal">130,000원</span>
+      </div>
+      <div class="pay-amount-detail">
+        <div class="pad-row"><span class="padk">상품 금액</span><span class="padv" id="s5cAmt">130,000원</span></div>
+        <div class="pad-row" style="margin-bottom:0;"><span class="padk">예약 인원</span><span class="padv" id="s5cPpl">1명</span></div>
+      </div>
+    </div>
+
+    <!-- 결제 방법 -->
+    <div class="sec-label">결제 방법</div>
+    <div class="pay-method-section">
+      <!-- 신용·체크카드 -->
+      <button class="pm-card-full sel" onclick="selPayFull(this)">신용·체크카드</button>
+
+      <!-- 간편결제 -->
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+        <div style="height:1px;flex:1;background:#F0F0F0;"></div>
+        <span style="font-size:10px;font-weight:700;color:#2563EB;background:#EFF6FF;border:1px solid #BFDBFE;padding:2px 8px;border-radius:20px;">칩 혜택</span>
+        <div style="height:1px;flex:1;background:#F0F0F0;"></div>
+      </div>
+      <div class="quick-pay-row">
+        <div class="qp" onclick="selQP(this)">
+          <span style="color:#fff;background:#03C75A;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0;">N</span>
+          <span>naver pay</span>
+        </div>
+        <div class="qp" onclick="selQP(this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#0064FF"/><text x="12" y="16" font-size="10" font-weight="bold" fill="white" text-anchor="middle">T</text></svg>
+          <span>tosspay</span>
+        </div>
+        <div class="qp" onclick="selQP(this)">
+          <span style="color:#3C1E1E;background:#FEE500;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0;">●</span>
+          <span style="color:#3C1E1E;">●pay</span>
+        </div>
+      </div>
+
+      <!-- 무이자 할부 안내 -->
+      <div class="shinhan-notice">
+        <div class="shinhan-ic">S</div>
+        <span>신한카드 최대 3개월 무이자 할부</span>
+      </div>
+
+      <!-- 카드사 아이콘 -->
+      <div class="card-icons-row">
+        <div class="card-ic-item">
+          <div class="card-ic-box" style="background:linear-gradient(135deg,#0066FF,#0044CC);color:#fff;">신한</div>
+          <span class="card-ic-label">신한</span>
+        </div>
+        <div class="card-ic-item">
+          <div class="card-ic-box" style="background:linear-gradient(135deg,#444,#222);color:#fff;font-size:10px;">Hyundai</div>
+          <span class="card-ic-label">현대</span>
+        </div>
+        <div class="card-ic-item">
+          <div class="card-ic-box" style="background:linear-gradient(135deg,#1259C3,#0D3F8F);color:#fff;font-size:10px;">삼성카드</div>
+          <span class="card-ic-label">삼성</span>
+        </div>
+        <div class="card-ic-item">
+          <div class="card-ic-box" style="background:linear-gradient(135deg,#CC2222,#991111);color:#fff;font-size:11px;">Lotte</div>
+          <span class="card-ic-label">롯데</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="terms-zone">
+      <div class="terms-r" onclick="togCB(this)">
+        <div class="cb ck">✓</div>
+        <span>만 14세 이상이며, 이용 약관에 동의합니다.(필수)</span>
+      </div>
+    </div>
+    <div style="height:10px;"></div>
+  </div>
+
+  <div class="cta-zone">
+    <button class="cta" id="s5cCta" onclick="startPG()">130,000원 결제하기</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S8 — 참가 신청 완료
+══════════════════════════════════════ -->
+<div class="scr" id="s8">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">9:41</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">100</span></div>
+  </div>
+  <div class="comp-topbar"><span class="close" onclick="back(8,'s7')">✕</span></div>
+  <div class="sa">
+    <div class="comp-body">
+      <div class="comp-title">참가 신청이<br>완료되었습니다.</div>
+      <div class="comp-ref">참가번호 1234567890</div>
+    </div>
+    <div class="ticket" style="margin-top:20px;">
+      <div class="ticket-event-name">제 1회 어바웃피싱 챔피언십</div>
+      <div class="ticket-title-row">낚시대회 참가권 · 3명</div>
+      <div class="ticket-grid">
+        <div><div class="tl">참가자</div><div class="tv">홍길동 외 2명</div></div>
+        <div><div class="tl">연락처</div><div class="tv">010-1234-1234</div></div>
+        <div><div class="tl">탑승선박</div><div class="tv">뉴정원호</div></div>
+        <div><div class="tl">대회일자</div><div class="tv">2026.04.25(토)</div></div>
+      </div>
+      <div class="ticket-divider"></div>
+      <div class="ticket-pay-row">
+        <span class="tl" style="margin-bottom:0;">총 결제금액</span>
+        <span class="ticket-pay-amt">390,000원</span>
+      </div>
+      <div class="ticket-refund-note">대회 5일 전(2026.04.20)까지 100% 환불 · 이후 환불 불가</div>
+    </div>
+    <div class="tfoot">티켓은 마이페이지 › 예약 › 대회티켓에서<br>확인할 수 있습니다.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S7 — 마이페이지
+══════════════════════════════════════ -->
+<div class="scr" id="s7">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">9:41</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">100</span></div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 20px 8px;">
+    <span style="font-size:26px;font-weight:300;color:#111;cursor:pointer;" onclick="back('s7',1)">‹</span>
+    <div style="display:flex;gap:12px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="cursor:pointer;"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="cursor:pointer;"><circle cx="12" cy="12" r="3" stroke="#555" stroke-width="1.8"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="#555" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="sa">
+    <div class="profile-row">
+      <div style="flex:1;">
+        <div class="pb">대어헌터6923 <span class="pb-ch">›</span></div>
+        <div class="pd" style="font-size:12px;color:#AAA;letter-spacing:.3px;">★○○○○○<br>https://naver.com</div>
+      </div>
+      <div class="pimg"><span style="font-size:15px;font-weight:800;color:#2563EB;">AF</span></div>
+    </div>
+    <div class="money-bar">
+      <div class="ml"><div class="mbadge">M</div><span class="mamt">304</span><span class="munit">머니</span></div>
+      <button class="chg-btn">충전하기</button>
+    </div>
+    <div class="mtabs">
+      <div class="mt on">머니 내역</div>
+      <div class="mt">머니 모으기</div>
+      <div class="mt">머니 문의</div>
+    </div>
+    <div class="interest-box">
+      <div><div class="interest-txt">관심낚시 설정</div><div class="interest-sub">내 맞춤 정보를 받아보세요!</div></div>
+      
+    </div>
+    <div class="mctabs">
+      <div class="mct">커뮤니티</div>
+      <div class="mct on">예약</div>
+      <div class="mct">중고장터</div>
+      <div class="mct">쇼핑</div>
+    </div>
+    <div class="menu-list">
+      <div class="mr" onclick="go('s7','s9')"><span class="mlbl">예약내역</span><div class="mrarea"><span class="mch">›</span></div></div>
+      <div class="mr"><span class="mlbl">쿠폰</span><div class="mrarea"><span class="mcnt">4</span><span class="mch">›</span></div></div>
+      <div class="mr"><span class="mlbl">리뷰</span><div class="mrarea"><span class="mch">›</span></div></div>
+      <div class="mr"><span class="mlbl">즐겨찾기</span><div class="mrarea"><span class="mcnt">1</span><span class="mch">›</span></div></div>
+    </div>
+    <div class="cs-zone"><button class="cs" onclick="go('s7',1)">고객센터</button></div>
+  </div>
+
+  <div class="bnav">
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V10.5z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 21v-7h6v7" stroke="#AAAAAA" stroke-width="1.6"/></svg><div class="ni-lb">홈</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M4 4h16a1 1 0 011 1v10a1 1 0 01-1 1H8l-4 4V5a1 1 0 011-1z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="ni-lb">커뮤니티</div></div>
+    <div class="ni on"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 17c2-3 5-4 9-4s7 1 9 4" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/><path d="M5 17l-1 3h16l-1-3" fill="#2563EB" stroke="#2563EB" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3v10M8 7h8" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb" style="color:#2563EB;font-weight:700;">예약</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M20.6 11.4l-8-8A2 2 0 0011.2 3H5a2 2 0 00-2 2v6.2a2 2 0 00.6 1.4l8 8a2 2 0 002.8 0l6.2-6.2a2 2 0 000-2.8z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.2" fill="#AAAAAA"/></svg><div class="ni-lb">중고장터</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6h18" stroke="#AAAAAA" stroke-width="1.6"/><path d="M16 10a4 4 0 01-8 0" stroke="#AAAAAA" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb">쇼핑</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S9 — 예약내역 리스트
+══════════════════════════════════════ -->
+<div class="scr" id="s9">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">9:41</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">100</span></div>
+  </div>
+  <div class="top-bar"><span class="back" onclick="back('s9','s7')">‹</span><span class="top-title">예약내역</span></div>
+  <div class="filter-bar">
+    <div class="fchip on" onclick="setFilter(this,'all')">전체</div>
+    <div class="fchip" onclick="setFilter(this,'pre')">이용전</div>
+    <div class="fchip" onclick="setFilter(this,'post')">이용후</div>
+    <div class="fchip" onclick="setFilter(this,'cancel')">취소</div>
+    <div class="fchip" onclick="setFilter(this,'tour')" style="color:#DC2626;border-color:#FECACA;background:#FEF2F2;">🏆 낚시대회</div>
+  </div>
+  <div class="sub-filter">
+    <div class="sfchip on" onclick="setSub(this,'all')">전체</div>
+    <div class="sfchip" onclick="setSub(this,'boat')">선상</div>
+    <div class="sfchip" onclick="setSub(this,'spot')">낚시터</div>
+  </div>
+  <div class="sa">
+    <!-- 낚시대회 참가 카드 -->
+    <div class="res-card" style="border-color:#BFDBFE;cursor:pointer;" onclick="go('s9','s10')">
+      <div class="res-status-bar" style="background:linear-gradient(90deg,#EFF6FF,#DBEAFE);color:#1D4ED8;display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;font-weight:900;color:#1D4ED8;letter-spacing:.3px;">대회</span>
+          <span>이용 예정 · 낚시대회</span>
+        </div>
+        <span style="font-size:10px;font-weight:600;color:#2563EB;background:rgba(37,99,235,.1);border:1px solid #BFDBFE;padding:2px 8px;border-radius:10px;">D-44</span>
+      </div>
+      <div class="res-card-body">
+        <div class="rthumb" style="background:linear-gradient(135deg,#0A1628,#1A4080);"><span class="rthumb-lbl" style="font-size:11px;color:rgba(255,255,255,.9);font-weight:900;letter-spacing:.5px;">대회</span></div>
+        <div class="rinf">
+          <div class="rdate">대회일 2026. 04. 25 (토)</div>
+          <div class="rname" style="font-size:15px;">제1회 어바웃피싱 챔피언십</div>
+          <div class="rsub" style="margin-top:3px;">뉴정원호 · 충남 마검포항</div>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+            <span style="font-size:11px;font-weight:700;color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;padding:2px 8px;border-radius:10px;">광어 다운샷</span>
+            <span style="font-size:11px;font-weight:700;color:#2563EB;background:#EFF6FF;border:1px solid #BFDBFE;padding:2px 8px;border-radius:10px;">130,000원</span>
+          </div>
+        </div>
+      </div>
+      <!-- 취소 주의 문구 -->
+      <div style="margin:0 14px 10px;background:#FEF9C3;border:1px solid #FDE047;border-radius:10px;padding:8px 12px;display:flex;align-items:flex-start;gap:6px;">
+        <span style="font-size:13px;flex-shrink:0;">⚠️</span>
+        <span style="font-size:11px;color:#854D0E;line-height:1.5;">대회 시작 <strong>5일 전(2026.04.20)</strong>까지만 취소 가능합니다. 이후 환불이 불가합니다.</span>
+      </div>
+      <div class="res-btns">
+        <button class="rbtn" style="color:#2563EB;border-color:#BFDBFE;background:#EFF6FF;" onclick="event.stopPropagation();go('s9','s10')">예약 상세</button>
+        <button class="rbtn" style="color:#DC2626;border-color:#FECACA;" onclick="event.stopPropagation();">취소 신청</button>
+      </div>
+    </div>
+    <!-- 일반 취소 카드들 -->
+    <div class="res-card">
+      <div class="res-status-bar cancel">취소 완료</div>
+      <div class="res-card-body">
+        <div class="rthumb"><span class="rthumb-lbl">선박</span></div>
+        <div class="rinf">
+          <div class="rdate">예약일 2026. 02. 24</div>
+          <div class="rname">테스트호</div>
+          <div class="rsub">낚시는세월을낚는다(오전)</div>
+          <div style="display:flex;gap:8px;margin-top:5px;font-size:12px;color:#888;">
+            <span>결제 금액</span><span style="font-weight:700;color:#111;">100원</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:2px;font-size:12px;color:#888;">
+            <span>예약 인원</span><span style="font-weight:700;color:#111;">1명</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="res-card">
+      <div class="res-status-bar cancel">취소 완료</div>
+      <div class="res-card-body">
+        <div class="rthumb"><span class="rthumb-lbl">선박</span></div>
+        <div class="rinf">
+          <div class="rdate">예약일 2026. 02. 25</div>
+          <div class="rname">테스트호</div>
+          <div class="rsub">낚시는세월을낚는다(오전)</div>
+          <div style="display:flex;gap:8px;margin-top:5px;font-size:12px;color:#888;">
+            <span>결제 금액</span><span style="font-weight:700;color:#111;">100원</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V10.5z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 21v-7h6v7" stroke="#AAAAAA" stroke-width="1.6"/></svg><div class="ni-lb">홈</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M4 4h16a1 1 0 011 1v10a1 1 0 01-1 1H8l-4 4V5a1 1 0 011-1z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="ni-lb">커뮤니티</div></div>
+    <div class="ni on"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M3 17c2-3 5-4 9-4s7 1 9 4" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/><path d="M5 17l-1 3h16l-1-3" fill="#2563EB" stroke="#2563EB" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3v10M8 7h8" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb" style="color:#2563EB;font-weight:700;">예약</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M20.6 11.4l-8-8A2 2 0 0011.2 3H5a2 2 0 00-2 2v6.2a2 2 0 00.6 1.4l8 8a2 2 0 002.8 0l6.2-6.2a2 2 0 000-2.8z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.2" fill="#AAAAAA"/></svg><div class="ni-lb">중고장터</div></div>
+    <div class="ni"><svg class="ni-svg" viewBox="0 0 24 24" fill="none"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" stroke="#AAAAAA" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6h18" stroke="#AAAAAA" stroke-width="1.6"/><path d="M16 10a4 4 0 01-8 0" stroke="#AAAAAA" stroke-width="1.6" stroke-linecap="round"/></svg><div class="ni-lb">쇼핑</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     S10 — 예약 상세 (낚시대회)
+══════════════════════════════════════ -->
+<div class="scr" id="s10">
+  <div class="sb" style="background:#fff;">
+    <span class="sb-t">9:41</span>
+    <div class="sb-r"><svg class="sigsvg" viewBox="0 0 17 13" fill="none"><rect x="0" y="9" width="3.5" height="4" rx=".8" fill="#111"/><rect x="4.5" y="6" width="3.5" height="7" rx=".8" fill="#111"/><rect x="9" y="3" width="3.5" height="10" rx=".8" fill="#111"/><rect x="13.5" y="0" width="3.5" height="13" rx=".8" fill="#111"/></svg><span class="sig5">5G</span><span class="bat">100</span></div>
+  </div>
+  <div class="top-bar"><span class="back" onclick="back('s10','s9')">‹</span><span class="top-title">예약 상세</span></div>
+
+  <div class="sa">
+
+    <!-- 상태 헤더 -->
+    <div style="background:linear-gradient(135deg,#0A1628,#1A4080);padding:20px 20px 24px;margin-bottom:0;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        <span style="font-size:11px;font-weight:800;color:#60A5FA;background:rgba(96,165,250,.15);border:1px solid rgba(96,165,250,.3);padding:3px 10px;border-radius:20px;">이용 예정</span>
+        <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,.6);">D-44</span>
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,.5);margin-bottom:4px;">참가번호 1234567890</div>
+      <div style="font-size:18px;font-weight:900;color:#fff;line-height:1.3;">제1회 어바웃피싱 챔피언십</div>
+      <div style="font-size:12px;color:rgba(255,255,255,.6);margin-top:6px;">뉴정원호 · 충남 마검포항</div>
+    </div>
+
+    <!-- 취소 경고 배너 -->
+    <div style="background:#FEF9C3;border-bottom:1px solid #FDE047;padding:10px 20px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:14px;">⚠️</span>
+      <span style="font-size:11px;color:#854D0E;line-height:1.5;"><strong>2026.04.20(월)까지</strong> 취소 시 전액 환불됩니다.<br>이후에는 취소·환불이 불가합니다.</span>
+    </div>
+
+    <!-- 참가권 티켓 -->
+    <div style="margin:16px 20px;border:1.5px solid #BFDBFE;border-radius:16px;overflow:hidden;">
+      <div style="background:linear-gradient(135deg,#1D4ED8,#2563EB);padding:12px 16px;display:flex;align-items:center;gap:8px;">
+        
+        <span style="font-size:13px;font-weight:800;color:#fff;">낚시대회 참가권</span>
+        <span style="margin-left:auto;font-size:11px;font-weight:700;color:rgba(255,255,255,.8);">3명</span>
+      </div>
+      <div style="padding:14px 16px;background:#fff;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div><div style="font-size:10px;color:#AAA;margin-bottom:3px;">참가자</div><div style="font-size:13px;font-weight:700;">홍길동</div></div>
+          <div><div style="font-size:10px;color:#AAA;margin-bottom:3px;">연락처</div><div style="font-size:13px;font-weight:700;">010-1234-1234</div></div>
+          <div><div style="font-size:10px;color:#AAA;margin-bottom:3px;">탑승선박</div><div style="font-size:13px;font-weight:700;">뉴정원호</div></div>
+          <div><div style="font-size:10px;color:#AAA;margin-bottom:3px;">대회 일자</div><div style="font-size:13px;font-weight:700;">2026.04.25(토)</div></div>
+        </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px dashed #E5E7EB;">
+          <div style="font-size:10px;color:#AAA;margin-bottom:6px;">대회 장소</div>
+          <div style="font-size:13px;font-weight:700;">충남 보령시 마검포항 (수협 공판장 앞)</div>
+          <div style="font-size:11px;color:#888;margin-top:3px;">📍 03:00 현장 접수 시작 · 06:00 출항</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 상품 정보 -->
+    <div style="margin:0 20px 16px;">
+      <div style="font-size:13px;font-weight:800;margin-bottom:10px;">상품 정보</div>
+      <div style="border:1.5px solid #E5E7EB;border-radius:14px;overflow:hidden;">
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">대회명</span><span style="font-size:12px;font-weight:700;">제1회 어바웃피싱 챔피언십</span></div>
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">대회 어종</span><span style="font-size:12px;font-weight:700;">광어 다운샷</span></div>
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">계측 방식</span><span style="font-size:12px;font-weight:700;">최대어(길이)</span></div>
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">참가 인원</span><span style="font-size:12px;font-weight:700;">3명</span></div>
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">굿즈 수령</span><span style="font-size:12px;font-weight:700;">현장 수령 (접수 시)</span></div>
+        <div style="padding:12px 16px;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">주최</span><span style="font-size:12px;font-weight:700;">어바웃피싱</span></div>
+      </div>
+    </div>
+
+    <!-- 결제 정보 -->
+    <div style="margin:0 20px 16px;">
+      <div style="font-size:13px;font-weight:800;margin-bottom:10px;">결제 정보</div>
+      <div style="border:1.5px solid #E5E7EB;border-radius:14px;overflow:hidden;">
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">결제 수단</span><span style="font-size:12px;font-weight:700;">토스페이</span></div>
+        <div style="padding:12px 16px;border-bottom:1px solid #F0F0F0;display:flex;justify-content:space-between;"><span style="font-size:12px;color:#888;">결제 일시</span><span style="font-size:12px;font-weight:700;">2026.03.12 08:14</span></div>
+        <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;font-weight:800;">총 결제 금액</span><span style="font-size:16px;font-weight:900;color:#2563EB;">390,000원</span></div>
+      </div>
+    </div>
+
+    <!-- 취소/환불 안내 -->
+    <div style="margin:0 20px 24px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:14px;padding:14px 16px;">
+      <div style="font-size:12px;font-weight:800;color:#DC2626;margin-bottom:8px;">⚠️ 취소 · 환불 규정</div>
+      <div style="font-size:11px;color:#7F1D1D;line-height:1.7;">
+        · 대회 5일 전(2026.04.20) 이전 취소: <strong>100% 환불</strong><br>
+        · 대회 5일 전 이후 취소: <strong>환불 불가</strong><br>
+        · 인앱 결제 한정 / 할인 적용 불가
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 하단 취소 버튼 -->
+  <div class="cta-zone" style="padding:12px 20px 20px;border-top:1px solid #F0F0F0;background:#fff;">
+    <button onclick="back('s10','s9')" style="width:100%;padding:16px;background:#fff;color:#DC2626;border:1.5px solid #FECACA;border-radius:14px;font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;">취소 신청</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PG OVERLAY
+══════════════════════════════════════ -->
+<div class="pg-overlay" id="pgOverlay">
+  <div class="pg-modal" id="pgModal">
+    <div class="pg-logo-row">
+      <div class="pg-logo-ic" style="font-size:16px;font-weight:900;">T</div>
+      <span class="pg-logo-nm">토스페이</span>
+    </div>
+    <div class="pg-amount">390,000원</div>
+    <div class="pg-desc">제 1회 어바웃피싱 챔피언십</div>
+    <div class="pg-spinner" id="pgSpinner"></div>
+    <div class="pg-check" id="pgCheck"><svg width="30" height="30" viewBox="0 0 32 32" fill="none"><path d="M6 16l8 8 12-14" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="pg-prog-wrap"><div class="pg-prog" id="pgProg"></div></div>
+    <div class="pg-status" id="pgStatus">결제 요청 중...</div>
+    <div class="pg-ok-title" id="pgOkTitle">결제 완료!</div>
+    <div class="pg-ok-sub" id="pgOkSub">참가 신청이 완료되었습니다</div>
+  </div>
+</div>
+
+</div><!-- .phone -->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+/* ────────────────────── BANNER CAROUSEL ────────────────────── */
+/* ────────────────────── BANNER CAROUSEL ────────────────────── */
+let bcIdx = 0, bcTotal = 2, bcStartX = 0, bcDragging = false;
+function bcGo(i){
+  bcIdx = ((i % bcTotal) + bcTotal) % bcTotal;
+  const track = document.getElementById('bcTrack');
+  if(track) track.style.transform = `translateX(-${bcIdx * 100}%)`;
+  document.querySelectorAll('.bc-dot').forEach((d,idx)=>d.classList.toggle('on',idx===bcIdx));
+}
+(function(){
+  document.addEventListener('DOMContentLoaded',()=>{
+    const c = document.getElementById('bannerCarousel');
+    if(!c) return;
+    // Touch
+    c.addEventListener('touchstart',e=>{bcStartX=e.touches[0].clientX;},{passive:true});
+    c.addEventListener('touchend',e=>{
+      const dx = bcStartX - e.changedTouches[0].clientX;
+      if(Math.abs(dx)>40) bcGo(bcIdx + (dx>0 ? 1 : -1));
+    },{passive:true});
+    // Mouse drag
+    c.addEventListener('mousedown',e=>{bcStartX=e.clientX;bcDragging=true;});
+    document.addEventListener('mouseup',e=>{
+      if(!bcDragging) return;
+      bcDragging=false;
+      const dx = bcStartX - e.clientX;
+      if(Math.abs(dx)>40) bcGo(bcIdx + (dx>0 ? 1 : -1));
+    });
+  });
+})();
+
+/* ────────────────────── S1 TAB SWITCH ────────────────────── */
+function s1Tab(i, el){
+  ['s1Home','s1Search','s1Johwang'].forEach((id,idx)=>{
+    const p = document.getElementById(id);
+    if(p) p.style.display = idx===i ? 'flex' : 'none';
+  });
+  document.querySelectorAll('#s1 .tabs-bar .tb').forEach((t,idx)=>t.classList.toggle('on',idx===i));
+}
+
+/* ────────────────────── NAVIGATION ────────────────────── */
+// 앞으로 전진: from → 왼쪽으로 사라지고 to → 오른쪽에서 들어옴
+function go(from, to) {
+  const fe = document.getElementById('s'+from) || document.getElementById(String(from));
+  const te = document.getElementById('s'+to)   || document.getElementById(String(to));
+  if(!fe||!te) return;
+  fe.classList.add('out'); fe.classList.remove('active');
+  setTimeout(()=>{
+    fe.classList.remove('out');
+    te.classList.add('active');
+    const sa = te.querySelector('.sa');
+    if(sa) sa.scrollTop = 0;
+    if(to===2||to==='2') tab(0);
+  }, 290);
+}
+
+// 뒤로가기: from → 오른쪽으로 사라지고 to → 왼쪽에서 들어옴
+function back(from, to) {
+  const fe = document.getElementById('s'+from) || document.getElementById(String(from));
+  const te = document.getElementById('s'+to)   || document.getElementById(String(to));
+  if(!fe||!te) return;
+  // to 화면을 왼쪽 밖에 미리 배치 (트랜지션 없이)
+  te.style.transition = 'none';
+  te.style.transform  = 'translateX(-22%)';
+  te.style.opacity    = '0';
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      te.style.transition = '';
+      te.style.transform  = '';
+      te.style.opacity    = '';
+      te.classList.add('active');
+      const sa = te.querySelector('.sa');
+      if(sa) sa.scrollTop = 0;
+    });
+  });
+  fe.classList.add('out-right'); fe.classList.remove('active');
+  setTimeout(()=>{ fe.classList.remove('out-right'); }, 350);
+}
+
+/* ────────────────────── TOURNAMENT TABS ────────────────────── */
+const TABS = [
+  `<div class="info-wrap">
+    <div class="intro-box">
+      <div class="intro-title">서해 광어를 걸고 겨루는 어바웃피싱 최초의 공식 낚시 대회</div>
+      <div class="intro-desc">실력과 운이 함께하는 광어 다운샷 대결. 최대어 길이 기준으로 승부를 겨루며, 선상 1차 계측 후 본부석 2차 계측으로 공정하게 시상합니다.</div>
+    </div>
+    <div class="info-sec-t">대회정보</div>
+    <div class="info-r"><span class="ik">대회 어종</span><span class="iv">광어 다운샷</span></div>
+    <div class="info-r"><span class="ik">계측 방식</span><span class="iv">최대어(길이)</span></div>
+    <div class="info-r"><span class="ik">1차 계측</span><span class="iv">선상 계측</span></div>
+    <div class="info-r"><span class="ik">2차 계측</span><span class="iv">본부석 계측</span></div>
+    <div class="info-r"><span class="ik">대회 장소</span><span class="iv">충남 마검포항<br><span style="font-size:11px;color:#AAA;">(수협 공판장 앞)</span></span></div>
+    <div class="info-r"><span class="ik">총 참가비</span><span class="iv" style="font-weight:800;color:#111;">130,000원</span></div>
+    <div class="info-r"><span class="ik">취소/환불</span><span class="iv">대회 5일 전까지 100% 환불<br><span style="font-size:11px;color:#EF4444;">이후 환불 불가</span></span></div>
+    <div class="info-r"><span class="ik">참가 굿즈</span><span class="iv">한정판 모자 · 스티커<br>줄탄에기(1) · 히든훅(1) · 리유저블백</span></div>
+    <div class="info-r" style="border:none"><span class="ik">주최</span><span class="iv">어바웃피싱</span></div>
+  </div>`,
+
+  `<div class="boat-list-wrap">
+    <div class="list-title">참가선박</div>
+    ${[
+      ['뉴정원호','SB-AAAA0067',20,'잔여 5석','sg'],
+      ['정원호','SB-AAAA0068',20,'잔여 3석','sr'],
+      ['성진호(세원호)','SB-AAAA0757',20,'잔여 3석','sr'],
+      ['뉴패밀리호','SB-AAAA0116',20,'잔여 8석','sg'],
+      ['바다사랑호','SB-AAAA0312',20,'모집 마감','sm'],
+      ['해원호','SB-AAAA0026',20,'잔여 6석','sg'],
+      ['만선호','SB-AAAA0022',18,'잔여 4석','sg'],
+      ['태백호8호','SB-AAAA0742',16,'잔여 5석','sg'],
+      ['낚시광호','SB-AAAA0756',16,'잔여 7석','sg'],
+      ['신출항호','SB-AAAA0117',16,'모집 마감','sm'],
+      ['동백호','SB-AAAA0758',15,'잔여 2석','sr'],
+      ['플라이호','SB-AAAA0311',14,'잔여 4석','sg'],
+      ['레드호','SB-AAAA0025',14,'모집 마감','sm'],
+      ['성진호','SB-AAAA0757',13,'잔여 1석','sr'],
+      ['힐링피싱호','SB-AAAA0070',10,'잔여 3석','sg'],
+    ].map(([n,code,cap,s,c],i)=>`<div class="boat-row" onclick="openBoatFromTab('${n}','${code}',${cap},${parseInt(s)||0})">
+      <div class="bt" style="font-size:0;position:relative;"><span style="font-size:11px;font-weight:900;color:#fff;letter-spacing:.5px;">선박</span><span style="position:absolute;top:-3px;right:-3px;background:#DC2626;color:#fff;font-size:7px;font-weight:900;padding:1px 4px;border-radius:3px;">대회</span></div>
+      <div style="flex:1;">
+        <div class="bn" style="font-size:14px;">${n} <span class="bn-ch">›</span></div>
+        <div style="font-size:10px;color:#AAA;margin-top:1px;">${code} · ${cap}명</div>
+      </div>
+      <span class="${c}">${s}</span>
+    </div>`).join('')}
+  </div>`,
+
+  `<div class="prize-list">
+    <div class="list-title">시상 내역</div>
+    ${[
+      ['🥇','우승','현금 150만원 + 머니 150만원','+100점','b'],
+      ['🥈','2등','현금 100만원 + 머니 100만원','+100점','b'],
+      ['🥉','3등','현금 50만원 + 머니 50만원','+100점','b'],
+      ['🎖️','베스트 캡틴상','현금 30만원 + 머니 20만원','우승 배출 선장','g'],
+      ['🎯','4위 ~ 10위','낚시용품 or 머니(40~20만원)','+50점','b'],
+      ['🍀','행운상','협찬 낚시용품','다수','g'],
+      ['⭐','특별상','협찬 낚시용품','다수','g'],
+      ['👥','참가자 전원','모자·스티커·에기·히든훅·리유저블백','+30점','b'],
+    ].map(([m,r,a,p,c])=>`<div class="prize-row">
+      <div class="medal">${m}</div>
+      <div class="pi"><div class="pr-name">${r}</div><div class="pr-amt">${a}</div></div>
+      <span class="pts pts-${c}" style="font-size:11px;">${p}</span>
+    </div>`).join('')}
+  </div>`,
+
+  `<div class="sched-list">
+    <div class="list-title">타임테이블</div>
+    ${[
+      ['📋','03:00','접수 시작','현장 집결 · 충남 마검포항(수협 공판장 앞)'],
+      ['⚓','06:00','출항','마검포항 출발'],
+      ['🎣','14:00','낚시 종료','선상 1차 계측'],
+      ['🚢','15:00','입항','귀항'],
+      ['🏆','17:00','시상 및 폐회','본부석 2차 계측'],
+    ].map(([ic,tm,ti,su],i,arr)=>`<div class="si">
+      <div class="si-left"><div class="si-ico">${ic}</div>${i<arr.length-1?'<div class="si-line"></div>':''}</div>
+      <div class="si-body"><div class="si-time">${tm}</div><div class="si-title">${ti}</div><div class="si-sub">${su}</div></div>
+    </div>`).join('')}
+  </div>`,
+
+  `<div></div>`,
+];
+
+let curTab=0;
+function tab(i){
+  curTab=i;
+  const dc = document.getElementById('dc');
+  const sp = document.getElementById('sp-wrap');
+  if(i===4){
+    dc.style.display='none';
+    if(sp) sp.style.display='';
+  } else {
+    if(sp) sp.style.display='none';
+    dc.style.display='';
+    dc.innerHTML=TABS[i];
+  }
+  document.querySelectorAll('#dt .dtab').forEach((el,idx)=>el.classList.toggle('on',idx===i));
+}
+
+let boatPrev = 'splan'; // sboat를 연 이전 화면 추적
+let splanPrev = 1;     // splan을 연 이전 화면 추적
+
+function boatTab(i){
+  [0,1].forEach(n=>{
+    const tab = document.getElementById('btab'+n);
+    const content = document.getElementById('boatTabContent'+n);
+    if(tab) tab.classList.toggle('on', n===i);
+    if(content) content.style.display = n===i ? '' : 'none';
+  });
+}
+function boatBack(){ back('sboat', boatPrev); }
+
+function openBoat(name, code, cap, seats, prev){
+  boatPrev = prev || 'splan';
+  // 선택된 선박 정보를 sboat에 반영
+  const n = name || '뉴정원호';
+  const c = code || 'SB-AAAA0067';
+  const cp = cap || 20;
+  const s = seats || 5;
+  
+  const nameEl = document.getElementById('boatName');
+  const metaEl = document.getElementById('boatMeta');
+  const prodNameEl = document.getElementById('boatProdName');
+  const seatsEl = document.getElementById('boatProdSeats');
+  const ctaBtn = document.querySelector('.tour-cta-btn');
+  
+  if(nameEl) nameEl.textContent = n;
+  if(metaEl) metaEl.textContent = `충남 마검포항 · ${cp}명 탑승 · ${c}`;
+  if(prodNameEl) prodNameEl.innerHTML = `제1회 어바웃피싱 챔피언십<br>참가권 · ${n}`;
+  if(seatsEl){
+    if(s===0){ seatsEl.textContent='모집 마감'; seatsEl.style.color='rgba(255,255,255,.5)';}
+    else if(s<=3){ seatsEl.textContent=`잔여 ${s}석`; seatsEl.style.color='#FCA5A5';}
+    else{ seatsEl.textContent=`잔여 ${s}석`; seatsEl.style.color='rgba(255,255,255,.8)';}
+  }
+  if(ctaBtn){
+    ctaBtn.onclick = ()=>{go('sboat','s5a');initPayFlow(130000,s);};
+    if(s===0){ ctaBtn.textContent='모집이 마감되었습니다'; ctaBtn.style.background='#9CA3AF'; ctaBtn.disabled=true;}
+    else{ ctaBtn.textContent='참가신청'; ctaBtn.style.background='#2563EB'; ctaBtn.disabled=false;}
+  }
+  go(boatPrev, 'sboat');
+}
+
+/* Also allow opening from s2 tab */
+function openBoatFromTab(name, code, cap, seats){
+  openBoat(name, code, cap, seats, '2');
+}
+/* ────────────────────── S5A CALENDAR ────────────────────── */
+let cal2Year=2026, cal2Month=2, sel2Day=13;
+function initCal2(){setTimeout(()=>{renderCal2();},50);}
+function renderCal2(){
+  const ml=document.getElementById('calMonthLabel2');
+  if(!ml) return;
+  const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  ml.textContent=`${cal2Year}년 ${MONTHS[cal2Month]}`;
+  const days=document.getElementById('calDays2');
+  const first=new Date(cal2Year,cal2Month,1).getDay();
+  const last=new Date(cal2Year,cal2Month+1,0).getDate();
+  const AVAIL=[13,14,20,21,25,27];
+  let html='';
+  for(let i=0;i<first;i++) html+='<div></div>';
+  for(let d=1;d<=last;d++){
+    const hasSl=AVAIL.includes(d)?'has-slot':'';
+    const isSel=d===sel2Day?'sel':'';
+    const dow=(d+first-1)%7;
+    const isSun=dow===0?'sun':''; const isSat=dow===6?'sat':'';
+    html+=`<div class="cal-day ${isSun} ${isSat} ${hasSl} ${isSel}" onclick="sel2Day=${d};renderCal2();">${d}</div>`;
+  }
+  days.innerHTML=html;
+}
+function changeMonth2(dir){
+  cal2Month+=dir;
+  if(cal2Month>11){cal2Month=0;cal2Year++;}
+  if(cal2Month<0){cal2Month=11;cal2Year--;}
+  renderCal2();
+}
+
+/* ────────────────────── HEADCOUNT ────────────────────── */
+let hcCnt=0, unitPrice=130000;
+function changeCount(dir){
+  hcCnt=Math.max(0,hcCnt+dir);
+  document.getElementById('hcCount').textContent=hcCnt;
+  const total=hcCnt*unitPrice;
+  const cta=document.getElementById('s5aCta');
+  if(hcCnt===0){
+    cta.textContent='0원 결제하기';
+    cta.style.background='#D1D5DB';
+    cta.style.cursor='default';
+  } else {
+    cta.textContent=`${total.toLocaleString()}원 결제하기`;
+    cta.style.background='#2563EB';
+    cta.style.cursor='pointer';
+  }
+}
+
+function goToS5B(){
+  if(hcCnt===0) return;
+  const total=hcCnt*unitPrice;
+  const fmt=`${total.toLocaleString()}원`;
+  document.getElementById('s5bCount').textContent=`${hcCnt}명`;
+  document.getElementById('s5bAmt').textContent=`${unitPrice.toLocaleString()}원`;
+  document.getElementById('s5bPpl').textContent=`${hcCnt}명`;
+  document.getElementById('s5bTotal').textContent=fmt;
+  document.getElementById('s5bFinal').textContent=fmt;
+  document.getElementById('s5bCta').textContent=`${fmt} 결제하기`;
+  document.getElementById('s5cTotal').textContent=fmt;
+  document.getElementById('s5cAmt').textContent=`${unitPrice.toLocaleString()}원`;
+  document.getElementById('s5cPpl').textContent=`${hcCnt}명`;
+  document.getElementById('s5cCta').textContent=`${fmt} 결제하기`;
+  go('s5a','s5b');
+}
+
+function initPayFlow(price, seats){
+  unitPrice=price; hcCnt=0;
+  document.getElementById('hcCount').textContent='0';
+  const cta=document.getElementById('s5aCta');
+  cta.textContent='0원 결제하기';
+  cta.style.background='#D1D5DB';
+  cta.style.cursor='default';
+  initCal2();
+}
+
+/* ────────────────────── PAYMENT METHOD ────────────────────── */
+function selPayFull(el){
+  document.querySelectorAll('.pm-card-full').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('.qp').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function selQP(el){
+  document.querySelectorAll('.pm-card-full').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('.qp').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function togCB(row){const cb=row.querySelector('.cb');cb.classList.toggle('ck');cb.textContent=cb.classList.contains('ck')?'✓':'';}
+
+/* ────────────────────── PG ANIMATION ────────────────────── */
+const PG_STEPS=[
+  {pct:15,msg:'결제 요청 중...',delay:500},
+  {pct:35,msg:'본인 인증 확인 중...',delay:600},
+  {pct:58,msg:'결제 승인 처리 중...',delay:700},
+  {pct:78,msg:'참가 정보 등록 중...',delay:600},
+  {pct:92,msg:'거의 다 됐어요!',delay:500},
+  {pct:100,msg:'결제 완료!',delay:350},
+];
+
+function startPG(){
+  const ov=document.getElementById('pgOverlay');
+  const prog=document.getElementById('pgProg');
+  const status=document.getElementById('pgStatus');
+  const spinner=document.getElementById('pgSpinner');
+  const check=document.getElementById('pgCheck');
+  const okT=document.getElementById('pgOkTitle');
+  const okS=document.getElementById('pgOkSub');
+  prog.style.width='0%'; prog.style.transition='none';
+  status.textContent='결제 요청 중...'; status.style.display='';
+  spinner.style.display='block'; check.style.display='none';
+  okT.style.display='none'; okS.style.display='none';
+  prog.parentElement.style.display='';
+  ov.classList.add('show');
+  let t=0;
+  PG_STEPS.forEach((step,i)=>{
+    setTimeout(()=>{
+      prog.style.transition=`width ${step.delay}ms ease`;
+      prog.style.width=step.pct+'%';
+      status.textContent=step.msg;
+      if(i===PG_STEPS.length-1){
+        setTimeout(()=>{
+          spinner.style.display='none';
+          prog.parentElement.style.display='none';
+          status.style.display='none';
+          check.style.display='flex';
+          okT.style.display='block'; okS.style.display='block';
+          setTimeout(()=>{
+            ov.classList.remove('show');
+            prog.parentElement.style.display='';
+            status.style.display='';
+            go('s5c',8);
+          },1100);
+        },step.delay+200);
+      }
+    },t);
+    t+=step.delay;
+  });
+}
+
+/* ────────────────────── FILTER ────────────────────── */
+function setFilter(el,type){
+  document.querySelectorAll('.filter-bar .fchip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+}
+function setSub(el,type){
+  document.querySelectorAll('.sub-filter .sfchip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+}
+
+/* ────────────────────── INIT ────────────────────── */
+
+tab(0);
+// S1 탭 초기화 - 홈만 표시
+(function(){
+  const search = document.getElementById('s1Search');
+  const johwang = document.getElementById('s1Johwang');
+  if(search) search.style.display = 'none';
+  if(johwang) johwang.style.display = 'none';
+})();
+</script>
+</body>
+</html>
